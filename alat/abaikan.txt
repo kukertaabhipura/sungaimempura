@@ -1,0 +1,3 @@
+# Nama tempat yang TIDAK boleh ditambahkan otomatis dari OpenStreetMap, satu nama per baris.
+# Contoh:
+# Warung Tutup

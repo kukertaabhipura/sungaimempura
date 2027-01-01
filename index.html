@@ -3,65 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WebGIS Sungai Mempura</title>
-<meta name="claude:search" content="Peta interaktif fasilitas dan penggunaan lahan Kelurahan Sungai Mempura, Kecamatan Mempura, Siak, Riau. Pengunjung mencari masjid, sekolah, kantor, makam bersejarah dan tempat wisata, melihat foto dan koordinatnya, membuka rute, serta menyalakan lapisan penggunaan lahan, jalan dan citra satelit. WebGIS, peta desa, peta online.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<title>WebGIS Sungai Mempura · Kukerta Abhipura 2027</title>
+<meta name="description" content="Peta interaktif fasilitas, penggunaan lahan, dan UMKM Kelurahan Sungai Mempura, Siak, Riau. Dibuat oleh Kukerta Abhipura 2027, Universitas Riau.">
+<meta property="og:title" content="WebGIS Sungai Mempura · Kukerta Abhipura 2027">
+<meta property="og:description" content="Peta interaktif fasilitas, lahan, dan UMKM Kelurahan Sungai Mempura.">
+<meta property="og:image" content="https://kukertaabhipura.github.io/sungaimempura/aset/logo.png">
+<meta property="og:url" content="https://kukertaabhipura.github.io/sungaimempura/">
+<meta name="theme-color" content="#1f4715">
+<link rel="icon" type="image/png" href="aset/favicon.png">
+<link rel="apple-touch-icon" href="aset/ikon.png">
+<link rel="stylesheet" href="aset/leaflet.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1c20);--ink:light-dark(#10272e,#e8f1f2);--mut:light-dark(#4d636a,#a5b9be);--line:light-dark(#d5dfe1,#2a3f45);--soft:light-dark(#eef4f4,#182a2f);--top:#1f4715;--red:#d4581a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:Poppins;font-weight:400;font-display:swap;src:url(aset/poppins-400.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:500;font-display:swap;src:url(aset/poppins-500.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(aset/poppins-600.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(aset/poppins-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--hijau:#1f4715;--daun:#5c9a1f;--emas:#d9b44a;--oranye:#d4581a;
+--bg:#fbfdf3;--kartu:#ffffff;--ink:#17300f;--mut:#55684b;--line:#dbe4bd;--soft:#eef3d6;--judul:#1f4715;
+--grad:linear-gradient(112deg,#fcfff3 0%,#eaf1c1 46%,#c3d178 100%);--pilih:#1f4715;--pilih-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10190c;--kartu:#17240f;--ink:#edf4e2;--mut:#a9bb98;--line:#2d3f20;--soft:#1d2c13;--judul:#dcef9f;
+--grad:linear-gradient(112deg,#1b2f10 0%,#29421a 50%,#4d5c22 100%);--pilih:#c3d95f;--pilih-ink:#14240b}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/380px minmax(0,1fr)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+:focus-visible{outline:3px solid var(--oranye);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{grid-column:1/-1;background:var(--top);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
-h1{font-size:22px;line-height:1.15;font-weight:800;margin:0}
-header p{margin:0;font-size:14px;color:#f2cf6b}
-</style>
-</head>
-<body>
-<header><h1>Kelurahan Sungai Mempura</h1><p>Fasilitas dan penggunaan lahan, Kecamatan Mempura, Kabupaten Siak. Kukerta Abhipura 2027</p></header>
-<style>
-aside{display:flex;flex-direction:column;border-right:1px solid var(--line);grid-row:2}
-.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
-.tabs button{flex:1;min-height:46px;border:0;background:none;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
-.tabs [aria-selected=true]{color:var(--ink);border-color:var(--red)}
-.pane{overflow:auto;flex:1;padding:12px 16px 24px}
+
+header{grid-column:1/-1;position:relative;overflow:hidden;background:var(--grad);display:flex;align-items:center;gap:14px;padding:10px 18px 13px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#1f4715,#5c9a1f 32%,#b9d33f 55%,#d9b44a 76%,#d4581a)}
+.siluet{position:absolute;right:230px;bottom:4px;height:66px;width:auto;fill:#fff;opacity:.5;pointer-events:none}
+.logo{flex:none;width:68px;height:68px;position:relative;filter:drop-shadow(0 3px 7px #1f471540)}
+.judul{position:relative;flex:1}
+h1{font-size:23px;line-height:1.2;font-weight:700;margin:0;color:var(--judul)}
+.judul p{margin:0;font-size:13px;line-height:1.35;color:var(--ink)}
+.judul .tim{font-weight:600;color:var(--oranye);font-size:12.5px}
+@media(prefers-color-scheme:dark){.judul .tim{color:#ffb27a}.siluet{opacity:.07}}
+.ig{position:relative;flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;border-radius:24px;background:#fff;color:#1f4715;border:2px solid #1f4715;font-weight:600;font-size:14px;text-decoration:none;box-shadow:0 0 0 3px #ffffffb0}
+.ig img{width:20px;height:20px}
+.ig:hover{background:#f4f8de}
+
+aside{grid-row:2;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line)}
+.tabs{flex:none;display:flex;gap:2px;margin:10px 10px 0;padding:4px;background:var(--soft);border-radius:26px}
+.tabs button{flex:1 1 auto;min-height:40px;padding:0 4px;border:0;border-radius:22px;background:none;font-size:13.5px;font-weight:500;color:var(--mut);cursor:pointer}
+.tabs [aria-selected=true]{background:var(--pilih);color:var(--pilih-ink);font-weight:600}
+.pane{overflow:auto;flex:1;padding:12px 14px 22px}
 .pane[hidden]{display:none}
-#cari{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 12px}
+#cari{width:100%;height:46px;border:1.5px solid var(--line);border-radius:24px;background:var(--kartu);padding:0 18px}
+#cari:focus{border-color:var(--daun)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.chips button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 5px;border:1px solid var(--line);border-radius:18px;background:var(--bg);font-size:14px;cursor:pointer}
+.chips button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 4px;border:1px solid var(--line);border-radius:20px;background:var(--kartu);font-size:12.5px;cursor:pointer}
 .chips [aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .ik{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px #0007}
 .ik svg{width:13px;height:13px;fill:#fff}
-.ik.u{border-radius:5px;border:2px solid #1f4715;background:#d9b44a;color:#1f4715;font:800 13px/1 Figtree,system-ui,sans-serif}
+.ik.u{border-radius:6px;border:2px solid #1f4715;background:#d9b44a;color:#1f4715;font:700 12.5px/1 Poppins,system-ui,sans-serif}
 .ik.u svg{fill:#1f4715}
+.ik.oto{border-style:dashed}
 ul{list-style:none;margin:0;padding:0}
-li button{width:100%;display:flex;gap:10px;align-items:center;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 0;min-height:48px;cursor:pointer}
-li button:hover{background:var(--soft)}
-li small{display:block;color:var(--mut);font-size:13px}
-.bar{display:block;width:100%;text-align:start;border:0;background:none;padding:9px 0;cursor:pointer}
-.bar span{display:flex;justify-content:space-between;gap:10px;font-weight:600}
-.bar i{display:block;height:16px;border-radius:3px;margin:5px 0 2px;min-width:4px}
-.bar small{color:var(--mut);font-size:14px}
-h2{font-size:18px;margin:0 0 4px}
-.pane p{margin:0 0 10px;font-size:15px;color:var(--mut)}
-.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.sw input{width:20px;height:20px;accent-color:var(--top)}
-input[type=range]{width:100%;height:32px;accent-color:var(--top)}
-.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin:8px 0 14px}.gal figure{margin:0}.gal img{display:block;width:100%;aspect-ratio:247/170;object-fit:cover;border-radius:8px}.gal figcaption{font-size:14px;font-weight:600;line-height:1.25;margin-top:5px;text-align:center}
+#daftar li button{width:100%;display:flex;gap:11px;align-items:center;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--kartu);padding:8px 12px;margin-bottom:6px;min-height:52px;font-size:14px;line-height:1.35;font-weight:500;cursor:pointer}
+#daftar li button:hover{border-color:var(--daun);background:var(--soft)}
+li small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+h2{font-size:17px;line-height:1.3;font-weight:700;margin:2px 0 6px;color:var(--judul)}
+.pane p{margin:0 0 10px;font-size:13.5px;color:var(--mut)}
+.bar{display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--kartu);padding:9px 12px;margin-bottom:6px;cursor:pointer}
+.bar span{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}
+.bar em{display:block;height:12px;border-radius:8px;background:var(--soft);overflow:hidden;margin:5px 0 3px}
+.bar i{display:block;height:100%;border-radius:8px;min-width:6px}
+.bar small{color:var(--mut);font-size:12.5px}
+.sw{display:flex;align-items:center;gap:11px;min-height:44px;cursor:pointer;font-size:14px}
+.sw input{width:19px;height:19px;accent-color:var(--daun)}
+input[type=range]{width:100%;height:32px;accent-color:var(--daun)}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}
+.gal figure{margin:0;background:var(--kartu);border:1px solid var(--line);border-radius:16px;padding:5px}
+.gal img{display:block;width:100%;aspect-ratio:247/170;object-fit:cover;border-radius:11px}
+.gal figcaption{font-size:12.5px;font-weight:600;line-height:1.3;margin:6px 2px 2px;text-align:center}
 .ke{border:0;background:none;padding:0;text-decoration:underline;font-weight:600;color:var(--ink);cursor:pointer}
 hr{border:0;border-top:1px solid var(--line);margin:12px 0}
-@media(max-width:760px){body{grid-template:auto minmax(0,56fr) minmax(0,44fr)/minmax(0,1fr)}aside{grid-row:3;border:0;border-top:1px solid var(--line)}#peta{grid-row:2}h1{font-size:19px}header p{font-size:13px}.pop img{height:120px!important}}
+.kami{text-align:center}
+.kami img.besar{width:150px;height:150px;margin:8px auto 6px;display:block;filter:drop-shadow(0 6px 14px #1f471540)}
+.kami .semboyan{font-weight:600;color:var(--oranye);font-size:14px}
+@media(prefers-color-scheme:dark){.kami .semboyan{color:#ffb27a}}
+.kami .ig{display:inline-flex;margin:4px 0 12px}
+.status{border:1px solid var(--line);border-radius:14px;background:var(--kartu);padding:10px 12px;text-align:start}
+.status p{margin:0}
+
+#peta{grid-row:2;background:#eef2ea;z-index:0;font:13px/1.45 Poppins,system-ui,sans-serif}
+.leaflet-container{font-family:Poppins,system-ui,sans-serif}
+.leaflet-container a{color:#2f6a1a}
+.leaflet-bar{border:0!important;border-radius:22px;overflow:hidden;box-shadow:0 3px 12px #1f471540}
+.leaflet-touch .leaflet-bar a,.leaflet-bar a{width:40px;height:40px;line-height:40px;color:#1f4715;background:#fff;font-size:21px}
+.leaflet-bar a:hover{background:#eef3d6}
+.leaflet-control-scale-line{border-color:#1f4715!important;color:#1f4715;background:#ffffffd0;border-radius:0 0 5px 5px;font-weight:600}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#17300f}
+.leaflet-popup-content{margin:0;width:264px!important;font-size:13px}
+.leaflet-popup-content-wrapper{padding:0;overflow:hidden;border-radius:18px;border-bottom:5px solid #b9d33f;box-shadow:0 8px 24px #1f471545}
+.leaflet-container a.leaflet-popup-close-button{background:#fff;border-radius:50%;top:8px;right:8px;width:28px;height:28px;line-height:27px;color:#1f4715;box-shadow:0 1px 5px #0005}
+.pop img{display:block;width:100%;height:auto;object-fit:cover}
+.pop>div{padding:11px 15px 13px}
+.pop b{font-size:15px;line-height:1.3;display:block;color:#1f4715}
+.pop p{margin:5px 0;font-size:13px}
+.pop .jenis{display:inline-block;background:#eef3d6;color:#1f4715;border-radius:12px;padding:1px 10px;font-size:11.5px;font-weight:600;margin:6px 0 2px}
+.pop small{color:#55684b;font-size:11.5px;display:block}
+.leaflet-container a.rute{display:block;text-align:center;background:#1f4715;color:#fff;border-radius:22px;padding:10px;margin-top:10px;font-weight:600;text-decoration:none}
+.leaflet-container a.osm{display:block;text-align:center;margin-top:7px;font-size:12px}
+.nm{background:none;border:0;box-shadow:none;padding:0;font:600 12px/1.15 Poppins,system-ui,sans-serif;color:#17300f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
+.nm::before{display:none}.nm.kp{color:#7a4a0c;font-size:13px}
+.tanpa .nm.fs{display:none}
+.sungai{position:absolute;transform:translate(-50%,-50%) rotate(40deg);white-space:nowrap;font:600 14px Poppins,system-ui,sans-serif;font-style:italic;color:#0b4f78;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.gg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:#1f4715;background:#f5f9e4;z-index:900;font-weight:600}
+.gg img{width:88px;height:88px;animation:napas 1.4s ease-in-out infinite}
+@keyframes napas{50%{transform:scale(1.07)}}
+
+@media(max-width:760px){
+body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,52fr) minmax(0,48fr)}
+aside{grid-row:3;border:0;border-top:1px solid var(--line)}
+#peta{grid-row:2}
+header{gap:10px;padding:7px 12px 10px}
+.logo{width:46px;height:46px}
+h1{font-size:16.5px}
+.judul p{display:none}.judul p.tim{display:block;font-size:11px}
+.ig{width:44px;padding:0;justify-content:center}.ig span{display:none}
+.siluet{right:56px;height:48px}
+.kami .ig{width:auto;padding:0 17px;justify-content:flex-start}.kami .ig span{display:inline}
+.tabs{margin:7px 8px 0}.tabs button{min-height:36px;font-size:12.5px}
+.pane{padding-top:9px}
+.pop img{height:118px!important}
+.leaflet-control-zoom{display:none}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin:8px -14px;padding:0 14px 4px;scrollbar-width:none}
+.chips button{flex:none}
+.kami img.besar{width:104px;height:104px}
+}
 </style>
+</head>
+<body>
+<header>
+<svg class="siluet" viewBox="0 0 300 80" aria-hidden="true"><path d="M0 80V66h18V40l4-10 4 10v26h14V54h10c0-13 9-19 18-24 1-3 1-6 1-9 0 3 0 6 1 9 9 5 18 11 18 24h10v12h12V24l5-14 5 14v42h10V52h14c0-18 13-27 27-34 1-4 2-9 2-14 0 5 1 10 2 14 14 7 27 16 27 34h14v14h10V24l5-14 5 14v42h12V54h10c0-13 9-19 18-24 1-3 1-6 1-9 0 3 0 6 1 9 9 5 18 11 18 24h10v26z"/></svg>
+<img class="logo" src="aset/logo.png" width="68" height="68" alt="Logo Kukerta Abhipura 2027">
+<div class="judul"><p class="tim">Kukerta Abhipura 2027 · Universitas Riau</p><h1>Kelurahan Sungai Mempura</h1><p>Fasilitas, lahan, dan UMKM di Kecamatan Mempura, Kabupaten Siak</p></div>
+<a class="ig" href="https://www.instagram.com/kukerta.abhipura2027/" target="_blank" rel="noopener" aria-label="Instagram Kukerta Abhipura"><img src="aset/instagram.svg" alt=""><span>@kukerta.abhipura2027</span></a>
+</header>
 <aside>
 <div class="tabs" role="tablist">
 <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Fasilitas</button>
 <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Lahan</button>
 <button role="tab" id="t4" aria-selected="false" aria-controls="p4">UMKM</button>
 <button role="tab" id="t3" aria-selected="false" aria-controls="p3">Lapisan</button>
+<button role="tab" id="t5" aria-selected="false" aria-controls="p5">Kami</button>
 </div>
 <section class="pane" id="p1" role="tabpanel" aria-labelledby="t1">
 <input id="cari" type="search" placeholder="Cari masjid, sekolah, rumah makan" aria-label="Cari fasilitas">
@@ -105,36 +192,34 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 <p>Titik usaha: Sisparnas Kemenpar dan Overture Maps (data Meta, lisensi CDLA Permissive 2.0), 2026. Belum diverifikasi di lapangan.</p>
 <p>Citra: Esri, Vantor, Earthstar Geographics, and the GIS User Community.</p>
 <p>Foto sama dengan peta cetak. Sumber foto fasilitas tercantum di tiap keterangan.</p>
-<p>Disusun oleh Kukerta Abhipura 2027, FMIPA Universitas Riau, Januari 2027.</p>
+</section>
+<section class="pane kami" id="p5" role="tabpanel" aria-labelledby="t5" hidden>
+<img class="besar" src="aset/logo.png" width="150" height="150" alt="Logo Abhipura" loading="lazy">
+<h2>Kukerta Abhipura 2027</h2>
+<p class="semboyan">Bersama Mengabdi, Bersama Menginspirasi</p>
+<p>Tim Kuliah Kerja Nyata FMIPA Universitas Riau di Kelurahan Sungai Mempura, Kecamatan Mempura, Kabupaten Siak.</p>
+<a class="ig" href="https://www.instagram.com/kukerta.abhipura2027/" target="_blank" rel="noopener"><img src="aset/instagram.svg" alt=""><span>Ikuti di Instagram</span></a>
+<div class="status"><p><b>Perawatan otomatis</b></p><p id="status">Situs diperiksa otomatis setiap hari Senin.</p></div>
+<p style="margin-top:12px">Disusun Januari 2027.</p>
 </section>
 </aside>
-<style>
-#peta{background:#eef2ea;z-index:0;font:14px/1.4 Figtree,system-ui,sans-serif}
-.leaflet-container a{color:#2f6a1a}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#10272e}
-.leaflet-popup-content{margin:0;width:260px!important}
-.leaflet-popup-content-wrapper{padding:0;overflow:hidden;border-radius:10px}
-.leaflet-container a.leaflet-popup-close-button{background:#fff;border-radius:50%;top:6px;right:6px;color:#10272e}
-.pop img{display:block;width:100%;height:auto;object-fit:cover}
-.pop div{padding:10px 14px 14px}.pop b{font-size:16px;line-height:1.25;display:block}.pop p{margin:4px 0;font-size:14px}.pop small{color:#4d636a;font-size:13px;display:block}
-.leaflet-container a.rute{display:block;text-align:center;background:#1f4715;color:#fff;border-radius:8px;padding:11px;margin-top:9px;font-weight:600;text-decoration:none}
-.nm{background:none;border:0;box-shadow:none;padding:0;font:600 13px/1.1 Figtree,sans-serif;color:#10272e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
-.nm::before{display:none}.nm.kp{color:#7a4a0c;font-size:14px}
-.tanpa .nm.fs{display:none}
-.sungai{position:absolute;transform:translate(-50%,-50%) rotate(40deg);white-space:nowrap;font:italic 700 15px Figtree,sans-serif;color:#0b4f78;text-shadow:0 0 3px #fff,0 0 3px #fff}
-.gg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
-</style>
-<main id="peta" aria-label="Peta Kelurahan Sungai Mempura"><div class="gg" id="muat">Memuat peta</div></main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<main id="peta" aria-label="Peta Kelurahan Sungai Mempura"><div class="gg" id="muat"><img src="aset/logo.png" alt="" width="88" height="88"><span id="pesan">Memuat peta</span></div></main>
+<noscript><p style="position:fixed;inset:auto 0 0 0;background:#fff;color:#17300f;padding:12px;text-align:center;z-index:999">Peta ini memerlukan JavaScript. Aktifkan JavaScript di browser lalu muat ulang.</p></noscript>
+<script src="aset/leaflet.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),id=(v,d=1)=>v.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const IK={"Titik usaha":["#d9b44a","0 0 576 512","M547.6 103.8L490.3 13.1C485.2 5 476.1 0 466.4 0L109.6 0C99.9 0 90.8 5 85.7 13.1L28.3 103.8c-29.6 46.8-3.4 111.9 51.9 119.4c4 .5 8.1 .8 12.1 .8c26.1 0 49.3-11.4 65.2-29c15.9 17.6 39.1 29 65.2 29c26.1 0 49.3-11.4 65.2-29c15.9 17.6 39.1 29 65.2 29c26.2 0 49.3-11.4 65.2-29c16 17.6 39.1 29 65.2 29c4.1 0 8.1-.3 12.1-.8c55.5-7.4 81.8-72.5 52.1-119.4zM499.7 254.9c0 0 0 0-.1 0c-5.3 .7-10.7 1.1-16.2 1.1c-12.4 0-24.3-1.9-35.4-5.3L448 384l-320 0 0-133.4c-11.2 3.5-23.2 5.4-35.6 5.4c-5.5 0-11-.4-16.3-1.1l-.1 0c-4.1-.6-8.1-1.3-12-2.3L64 384l0 64c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-64 0-131.4c-4 1-8 1.8-12.3 2.3z"],"Masjid":["#111111","0 0 640 512","M400 0c5 0 9.8 2.4 12.8 6.4c34.7 46.3 78.1 74.9 133.5 111.5c0 0 0 0 0 0s0 0 0 0c5.2 3.4 10.5 7 16 10.6c28.9 19.2 45.7 51.7 45.7 86.1c0 28.6-11.3 54.5-29.8 73.4l-356.4 0c-18.4-19-29.8-44.9-29.8-73.4c0-34.4 16.7-66.9 45.7-86.1c5.4-3.6 10.8-7.1 16-10.6c0 0 0 0 0 0s0 0 0 0C309.1 81.3 352.5 52.7 387.2 6.4c3-4 7.8-6.4 12.8-6.4zM288 512l0-72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 72-48 0c-17.7 0-32-14.3-32-32l0-128c0-17.7 14.3-32 32-32l416 0c17.7 0 32 14.3 32 32l0 128c0 17.7-14.3 32-32 32l-48 0 0-72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 72-64 0 0-58c0-19-8.4-37-23-49.2L400 384l-25 20.8C360.4 417 352 435 352 454l0 58-64 0zM70.4 5.2c5.7-4.3 13.5-4.3 19.2 0l16 12C139.8 42.9 160 83.2 160 126l0 2L0 128l0-2C0 83.2 20.2 42.9 54.4 17.2l16-12zM0 160l160 0 0 136.6c-19.1 11.1-32 31.7-32 55.4l0 128c0 9.6 2.1 18.6 5.8 26.8c-6.6 3.4-14 5.2-21.8 5.2l-64 0c-26.5 0-48-21.5-48-48L0 176l0-16z"],"Pendidikan":["#1a8a36","0 0 640 512","M320 32c-8.1 0-16.1 1.4-23.7 4.1L15.8 137.4C6.3 140.9 0 149.9 0 160s6.3 19.1 15.8 22.6l57.9 20.9C57.3 229.3 48 259.8 48 291.9l0 28.1c0 28.4-10.8 57.7-22.3 80.8c-6.5 13-13.9 25.8-22.5 37.6C0 442.7-.9 448.3 .9 453.4s6 8.9 11.2 10.2l64 16c4.2 1.1 8.7 .3 12.4-2s6.3-6.1 7.1-10.4c8.6-42.8 4.3-81.2-2.1-108.7C90.3 344.3 86 329.8 80 316.5l0-24.6c0-30.2 10.2-58.7 27.9-81.5c12.9-15.5 29.6-28 49.2-35.7l157-61.7c8.2-3.2 17.5 .8 20.7 9s-.8 17.5-9 20.7l-157 61.7c-12.4 4.9-23.3 12.4-32.2 21.6l159.6 57.6c7.6 2.7 15.6 4.1 23.7 4.1s16.1-1.4 23.7-4.1L624.2 182.6c9.5-3.4 15.8-12.5 15.8-22.6s-6.3-19.1-15.8-22.6L343.7 36.1C336.1 33.4 328.1 32 320 32zM128 408c0 35.3 86 72 192 72s192-36.7 192-72L496.7 262.6 354.5 314c-11.1 4-22.8 6-34.5 6s-23.5-2-34.5-6L143.3 262.6 128 408z"],"Pemerintahan":["#d98a00","0 0 512 512","M243.4 2.6l-224 96c-14 6-21.8 21-18.7 35.8S16.8 160 32 160l0 8c0 13.3 10.7 24 24 24l400 0c13.3 0 24-10.7 24-24l0-8c15.2 0 28.3-10.7 31.3-25.6s-4.8-29.9-18.7-35.8l-224-96c-8-3.4-17.2-3.4-25.2 0zM128 224l-64 0 0 196.3c-.6 .3-1.2 .7-1.8 1.1l-48 32c-11.7 7.8-17 22.4-12.9 35.9S17.9 512 32 512l448 0c14.1 0 26.5-9.2 30.6-22.7s-1.1-28.1-12.9-35.9l-48-32c-.6-.4-1.2-.7-1.8-1.1L448 224l-64 0 0 192-40 0 0-192-64 0 0 192-48 0 0-192-64 0 0 192-40 0 0-192zM256 64a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"],"Makam bersejarah":["#6d4c9f","0 0 384 512","M180.7 4.7c6.2-6.2 16.4-6.2 22.6 0l80 80c2.5 2.5 4.1 5.8 4.6 9.3l40.2 322L55.9 416 96.1 94c.4-3.5 2-6.8 4.6-9.3l80-80zM152 272c-13.3 0-24 10.7-24 24s10.7 24 24 24l80 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-80 0zM32 448l320 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 512c-17.7 0-32-14.3-32-32s14.3-32 32-32z"],"Wisata dan rekreasi":["#d6336c","0 0 512 512","M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0L362.9 64.8C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"],"Kampung wisata / UMKM":["#e08e00","0 0 576 512","M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"],"Niaga":["#1f6fd6","0 0 576 512","M547.6 103.8L490.3 13.1C485.2 5 476.1 0 466.4 0L109.6 0C99.9 0 90.8 5 85.7 13.1L28.3 103.8c-29.6 46.8-3.4 111.9 51.9 119.4c4 .5 8.1 .8 12.1 .8c26.1 0 49.3-11.4 65.2-29c15.9 17.6 39.1 29 65.2 29c26.1 0 49.3-11.4 65.2-29c15.9 17.6 39.1 29 65.2 29c26.2 0 49.3-11.4 65.2-29c16 17.6 39.1 29 65.2 29c4.1 0 8.1-.3 12.1-.8c55.5-7.4 81.8-72.5 52.1-119.4zM499.7 254.9c0 0 0 0-.1 0c-5.3 .7-10.7 1.1-16.2 1.1c-12.4 0-24.3-1.9-35.4-5.3L448 384l-320 0 0-133.4c-11.2 3.5-23.2 5.4-35.6 5.4c-5.5 0-11-.4-16.3-1.1l-.1 0c-4.1-.6-8.1-1.3-12-2.3L64 384l0 64c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-64 0-131.4c-4 1-8 1.8-12.3 2.3z"],"Layanan umum":["#c62828", "0 0 192 512", "M48 80a48 48 0 1 1 96 0A48 48 0 1 1 48 80zM0 224c0-17.7 14.3-32 32-32l64 0c17.7 0 32 14.3 32 32l0 224 32 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 512c-17.7 0-32-14.3-32-32s14.3-32 32-32l32 0 0-192-32 0c-17.7 0-32-14.3-32-32z"]};
-const svg=(k,no)=>no?`<span class="ik u">${no}</span>`:`<span class="ik${k==='Titik usaha'?' u':''}" style="background:${IK[k][0]}"><svg viewBox="${IK[k][1]}" aria-hidden="true"><path d="${IK[k][2]}"/></svg></span>`;
-const tab=n=>[1,2,3,4].forEach(i=>{$('t'+i).setAttribute('aria-selected',i===n);$('p'+i).hidden=i!==n});
-[1,2,3,4].forEach(i=>$('t'+i).onclick=()=>tab(i));
-const ambil=f=>fetch(f).then(r=>{if(!r.ok)throw f;return r.json()});
-Promise.all(['fasilitas','lahan','jalan','batas','sungai'].map(f=>ambil(f+'.json'))).then(([F,Lh,Jl,Bt,Sg])=>{
+const svg=(k,no,oto)=>no?`<span class="ik u">${no}</span>`:`<span class="ik${k==='Titik usaha'?' u':''}${oto?' oto':''}" style="background:${IK[k][0]}"><svg viewBox="${IK[k][1]}" aria-hidden="true"><path d="${IK[k][2]}"/></svg></span>`;
+const tab=n=>[1,2,3,4,5].forEach(i=>{$('t'+i).setAttribute('aria-selected',i===n);$('p'+i).hidden=i!==n});
+[1,2,3,4,5].forEach(i=>$('t'+i).onclick=()=>tab(i));
+const ambil=f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw f;return r.json()});
+const gagal=()=>{const g=$('muat');if(!g)return;$('pesan').textContent='Peta gagal dimuat. Periksa koneksi internet, lalu ketuk di sini untuk mencoba lagi.';g.style.cursor='pointer';g.onclick=()=>location.reload()};
+// Catatan pemeriksaan dan titik tambahan otomatis bersifat opsional: kalau rusak atau hilang, peta tetap tampil.
+ambil('status.json').then(s=>{const t=new Date(s.diperiksa);if(isNaN(t))return;$('status').textContent=`Terakhir diperiksa otomatis ${t.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})}. ${s.baik?'Semua berkas dalam keadaan baik.':'Ada yang perlu dilihat pengelola.'} Titik tambahan dari OpenStreetMap: ${Number(s.titik_otomatis)||0}.`}).catch(()=>{});
+const tambahan=ambil('otomatis.json').then(a=>a.filter(x=>x&&IK[x.k]&&typeof x.n==='string'&&isFinite(x.lat)&&isFinite(x.lon))).catch(()=>[]);
+Promise.all([...['fasilitas','lahan','jalan','batas','sungai'].map(f=>ambil(f+'.json')),tambahan]).then(([F,Lh,Jl,Bt,Sg,Ot])=>{
+F=F.concat(Ot.map(x=>({n:x.n,k:x.k,lat:+x.lat,lon:+x.lon,s:'OpenStreetMap, ditambahkan otomatis',c:'Belum diverifikasi di lapangan.',oto:true})));
 $('muat').remove();
 const halus=!matchMedia('(prefers-reduced-motion:reduce)').matches;
 const m=L.map('peta',{zoomControl:false,minZoom:12,maxZoom:18,maxBounds:[[.69,101.95],[.85,102.09]],zoomSnap:.5,attributionControl:true});
@@ -158,15 +243,15 @@ Bt.filter(b=>!b.utama).forEach(b=>{L.polygon(b.poly,{pane:'batas',fill:false,col
 L.polygon(kel.poly,{pane:'batas',fill:false,color:'#f6dc93',weight:7,opacity:.9,interactive:false}).addTo(m);
 const gk=L.polygon(kel.poly,{pane:'batas',fill:false,color:'#d4581a',weight:3,dashArray:'14 6 3 6',lineCap:'butt',interactive:false}).addTo(m);
 const mati=new Set();
-F.forEach(f=>{f.mk=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:svg(f.k,f.no),iconSize:[26,26]}),title:f.n,alt:f.n}).bindTooltip(esc(f.n),{permanent:true,direction:'right',offset:[13,0],className:'nm fs'})
-.bindPopup(`<div class="pop">${f.f?`<img src="${f.f}" width="${f.w}" height="${f.h}" alt="${esc(f.n)}">`:''}<div><b>${esc(f.n)}</b><p>${esc(f.k)}</p>${f.c?`<p>${esc(f.c)}</p>`:''}<small>${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}</small><small>Sumber titik: ${esc(f.s)}</small>${f.cr?`<small>Foto: ${f.u?`<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.cr)}</a>`:esc(f.cr)}</small>`:''}<a class="rute" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}">Rute di Google Maps</a></div></div>`,{maxWidth:260,autoPanPadding:[12,12]})});
+F.forEach(f=>{f.mk=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:svg(f.k,f.no,f.oto),iconSize:[26,26]}),title:f.n,alt:f.n}).bindTooltip(esc(f.n),{permanent:true,direction:'right',offset:[13,0],className:'nm fs'})
+.bindPopup(`<div class="pop">${f.f?`<img src="${f.f}" width="${f.w}" height="${f.h}" alt="${esc(f.n)}">`:''}<div><b>${esc(f.n)}</b><span class="jenis">${esc(f.k)}</span>${f.c?`<p>${esc(f.c)}</p>`:''}<small>${f.lat.toFixed(5)}, ${f.lon.toFixed(5)}</small><small>Sumber titik: ${esc(f.s)}</small>${f.cr?`<small>Foto: ${f.u?`<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.cr)}</a>`:esc(f.cr)}</small>`:''}<a class="rute" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}">Rute di Google Maps</a><a class="osm" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${f.lat}&mlon=${f.lon}#map=17/${f.lat}/${f.lon}">Buka di OpenStreetMap</a></div></div>`,{maxWidth:264,autoPanPadding:[12,12]})});
 const tampil=()=>{const q=$('cari').value.trim().toLowerCase();const a=F.filter(f=>!mati.has(f.k)&&(f.n+' '+f.k).toLowerCase().includes(q));F.forEach(f=>a.includes(f)?f.mk.addTo(m):f.mk.remove());
-$('daftar').innerHTML=a.map(f=>`<li><button data-i="${F.indexOf(f)}">${svg(f.k,f.no)}<span>${esc(f.n)}<small>${esc(f.k)}</small></span></button></li>`).join('')||'<li><p>Tidak ada yang cocok. Coba kata lain atau nyalakan kategorinya.</p></li>'};
+$('daftar').innerHTML=a.map(f=>`<li><button data-i="${F.indexOf(f)}">${svg(f.k,f.no,f.oto)}<span>${esc(f.n)}<small>${esc(f.k)}${f.oto?', belum diverifikasi':''}</small></span></button></li>`).join('')||'<li><p>Tidak ada yang cocok. Coba kata lain atau nyalakan kategorinya.</p></li>'};
 $('chips').innerHTML=Object.keys(IK).map(k=>`<button aria-pressed="true" data-k="${esc(k)}">${svg(k)}${esc(k)}</button>`).join('');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;mati.has(k)?mati.delete(k):mati.add(k);b.setAttribute('aria-pressed',!mati.has(k));tampil()};
 $('cari').oninput=tampil;
 $('daftar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=F[b.dataset.i];f.lon>102.046?m.setView([f.lat+.009,f.lon-.012],13.5,{animate:false}):m.setView([f.lat,f.lon],17,{animate:false});f.mk.openPopup()};
-$('lahan').innerHTML=Lh.map((l,i)=>`<button class="bar" data-i="${i}" aria-pressed="false"><span>${esc(l.nama)}<b>${id(l.pct)}%</b></span><i style="width:${l.pct/Lh[0].pct*100}%;background:${l.warna}"></i><small>${id(l.ha)} hektare</small></button>`).join('');
+$('lahan').innerHTML=Lh.map((l,i)=>`<button class="bar" data-i="${i}" aria-pressed="false"><span>${esc(l.nama)}<b>${id(l.pct)}%</b></span><em><i style="width:${l.pct/Lh[0].pct*100}%;background:${l.warna}"></i></em><small>${id(l.ha)} hektare</small></button>`).join('');
 let sorot=-1;const gaya=()=>{const o=$('op').value/100;Lh.forEach((l,i)=>l.lyr.setStyle({fillOpacity:sorot<0?o:i===sorot?Math.max(.8,o):.06,opacity:sorot<0||i===sorot?1:.1}))};
 $('lahan').onclick=e=>{const b=e.target.closest('button');if(!b)return;m.closePopup();sorot=sorot===+b.dataset.i?-1:+b.dataset.i;document.querySelectorAll('.bar').forEach((x,i)=>{x.setAttribute('aria-pressed',i===sorot);x.style.opacity=sorot<0||i===sorot?1:.45});$('lLahan').checked=true;lahan.addTo(m);gaya();if(sorot>=0)m.fitBounds(gk.getBounds(),{padding:[10,10],animate:halus})};
 $('op').oninput=gaya;
@@ -177,8 +262,8 @@ m.on('zoomend',()=>{nama();cekDet()});
 L.marker([.8047,102.0352],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span class="sungai">Sungai Siak</span>'})}).addTo(m);
 $('usu').onclick=()=>{mati.delete('Titik usaha');document.querySelector('#chips [data-k="Titik usaha"]').setAttribute('aria-pressed',true);$('cari').value='';tampil();tab(1);const b=$('daftar').querySelector(`[data-i="${F.findIndex(f=>f.no===8)}"]`);b.click();b.scrollIntoView({block:'nearest'})};
 tampil();nama();cekDet();
-new ResizeObserver(()=>m.invalidateSize()).observe($('peta'));
-}).catch(e=>{console.error(e);const g=$('muat');if(g)g.textContent='Peta gagal dimuat. Periksa koneksi internet, lalu buka ulang halaman ini.'});
+window.ResizeObserver?new ResizeObserver(()=>m.invalidateSize()).observe($('peta')):addEventListener('resize',()=>m.invalidateSize());
+}).catch(e=>{console.error(e);gagal()});
 }
 </script>
 </body>
