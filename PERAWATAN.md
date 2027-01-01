@@ -41,3 +41,7 @@ Keping logo ada di `aset/logo/`, gerakannya di `aset/animasi.js`. Saat dibuka, b
 ## Bahan pihak lain
 
 Leaflet (BSD-2-Clause, `aset/LICENSE-leaflet.txt`), huruf Poppins (SIL OFL, `aset/LICENSE-poppins.txt`), ikon Font Awesome Free (CC BY 4.0), data OpenStreetMap (ODbL).
+
+## Mengganti tautan foto UMKM
+
+Di `index.html`, bagian `<div class="gal">`, tiap foto dibungkus `<a href="...">`. Untuk mengarahkan foto ke lokasi usaha yang benar: buka usaha itu di Google Maps, pilih Bagikan, salin tautannya, lalu tempel sebagai isi `href` dan ganti keterangan di dalam `<small>`.
