@@ -9,7 +9,8 @@
 <meta property="og:description" content="Peta interaktif fasilitas, lahan, dan UMKM Kelurahan Sungai Mempura.">
 <meta property="og:image" content="https://kukertaabhipura.github.io/sungaimempura/aset/logo.png">
 <meta property="og:url" content="https://kukertaabhipura.github.io/sungaimempura/">
-<meta name="theme-color" content="#1f4715">
+<meta name="theme-color" content="#eaf1c1">
+<meta name="color-scheme" content="light">
 <link rel="icon" type="image/png" href="aset/favicon.png">
 <link rel="apple-touch-icon" href="aset/ikon.png">
 <link rel="stylesheet" href="aset/leaflet.css">
@@ -18,11 +19,9 @@
 @font-face{font-family:Poppins;font-weight:500;font-display:swap;src:url(aset/poppins-500.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(aset/poppins-600.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(aset/poppins-700.woff2) format("woff2")}
-:root{color-scheme:light dark;--hijau:#1f4715;--daun:#5c9a1f;--emas:#d9b44a;--oranye:#d4581a;
+:root{color-scheme:light;--hijau:#1f4715;--daun:#5c9a1f;--emas:#d9b44a;--oranye:#d4581a;
 --bg:#fbfdf3;--kartu:#ffffff;--ink:#17300f;--mut:#55684b;--line:#dbe4bd;--soft:#eef3d6;--judul:#1f4715;
 --grad:linear-gradient(112deg,#fcfff3 0%,#eaf1c1 46%,#c3d178 100%);--pilih:#1f4715;--pilih-ink:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#10190c;--kartu:#17240f;--ink:#edf4e2;--mut:#a9bb98;--line:#2d3f20;--soft:#1d2c13;--judul:#dcef9f;
---grad:linear-gradient(112deg,#1b2f10 0%,#29421a 50%,#4d5c22 100%);--pilih:#c3d95f;--pilih-ink:#14240b}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
@@ -38,7 +37,6 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;ba
 h1{font-size:23px;line-height:1.2;font-weight:700;margin:0;color:var(--judul)}
 .judul p{margin:0;font-size:13px;line-height:1.35;color:var(--ink)}
 .judul .tim{font-weight:600;color:var(--oranye);font-size:12.5px}
-@media(prefers-color-scheme:dark){.judul .tim{color:#ffb27a}.siluet{opacity:.07}}
 .ig{position:relative;flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;border-radius:24px;background:#fff;color:#1f4715;border:2px solid #1f4715;font-weight:600;font-size:14px;text-decoration:none;box-shadow:0 0 0 3px #ffffffb0}
 .ig img{width:20px;height:20px}
 .ig:hover{background:#f4f8de}
@@ -82,7 +80,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .kami{text-align:center}
 .kami img.besar{width:150px;height:150px;margin:8px auto 6px;display:block;filter:drop-shadow(0 6px 14px #1f471540)}
 .kami .semboyan{font-weight:600;color:var(--oranye);font-size:14px}
-@media(prefers-color-scheme:dark){.kami .semboyan{color:#ffb27a}}
 .kami .ig{display:inline-flex;margin:4px 0 12px}
 .status{border:1px solid var(--line);border-radius:14px;background:var(--kartu);padding:10px 12px;text-align:start}
 .status p{margin:0}
