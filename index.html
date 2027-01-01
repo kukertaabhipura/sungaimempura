@@ -128,8 +128,6 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 #intro.tutupan::after{opacity:1}
 #intro.pergi{opacity:0}
 @keyframes amankan{to{visibility:hidden}}
-.panggung{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
-.film{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none}
 .lewati{position:absolute;z-index:2;right:16px;bottom:16px;min-height:40px;padding:0 18px;border:1.5px solid #1f471555;border-radius:22px;background:#ffffffd0;color:#1f4715;font-size:13px;font-weight:600;cursor:pointer}
 .lewati[hidden]{display:none}
 .pamit{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:#fff}
@@ -172,8 +170,6 @@ h1{font-size:14.5px}
 </head>
 <body>
 <div id="intro">
-<canvas class="panggung" aria-hidden="true"></canvas>
-<video class="film" muted playsinline preload="auto" disableremoteplayback aria-hidden="true" tabindex="-1"></video>
 <button class="lewati" type="button">Lewati</button>
 <div class="pamit" hidden role="status"><img src="aset/logo.png" alt="" width="130" height="130"><h2>Sampai jumpa</h2><p>Terima kasih sudah mengunjungi peta Sungai Mempura.</p><small>Tab ini sudah boleh ditutup.</small><button class="lagi" type="button">Buka lagi</button></div>
 </div>
@@ -244,7 +240,7 @@ h1{font-size:14.5px}
 <p class="semboyan">Bersama Mengabdi, Bersama Menginspirasi</p>
 <p>Tim Kuliah Kerja Nyata FMIPA Universitas Riau di Kelurahan Sungai Mempura, Kecamatan Mempura, Kabupaten Siak.</p>
 <a class="ig" href="https://www.instagram.com/kukerta.abhipura2027/" target="_blank" rel="noopener"><img src="aset/instagram.svg" alt=""><span>Ikuti di Instagram</span></a>
-<div class="status"><p><b>Perawatan otomatis</b></p><p id="status">Situs diperiksa otomatis setiap hari Senin.</p></div>
+<div class="status"><p><b>Perawatan otomatis</b></p><p id="status">Situs diperiksa otomatis tiap tanggal 1 dan 15.</p></div>
 <p style="margin-top:12px">Disusun Januari 2027.</p>
 </section>
 </aside>
@@ -309,10 +305,11 @@ L.marker([.8047,102.0352],{interactive:false,keyboard:false,icon:L.divIcon({clas
 $('usu').onclick=()=>{mati.delete('Titik usaha');document.querySelector('#chips [data-k="Titik usaha"]').setAttribute('aria-pressed',true);$('cari').value='';tampil();tab(1);const b=$('daftar').querySelector(`[data-i="${F.findIndex(f=>f.no===8)}"]`);b.click();b.scrollIntoView({block:'nearest'})};
 tampil();nama();cekDet();
 window.ResizeObserver?new ResizeObserver(()=>m.invalidateSize()).observe($('peta')):addEventListener('resize',()=>m.invalidateSize());
-// dipakai animasi pembuka dan uji browser mingguan
+// dipakai animasi pembuka dan uji browser berkala
 document.documentElement.dataset.peta=document.querySelectorAll('.leaflet-marker-icon .ik').length;
 }).catch(e=>{console.error(e);gagal()});
 }
 </script>
+<!--daring--><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script><!--/daring-->
 </body>
 </html>

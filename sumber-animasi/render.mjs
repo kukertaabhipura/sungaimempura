@@ -1,19 +1,19 @@
-// node render.mjs                -> semua: video tampil (16:9 dan 9:16, bersuara) ke ./hasil, video situs ke ../aset/video
-// node render.mjs web-masuk-lebar tampil-bubar-tegak gabung   -> sebagian saja
+// Video presentasi saja. Animasi di situs digambar langsung oleh ../aset/animasi.js.
+// node render.mjs                -> video 16:9 dan 9:16 (bersuara) ke ./hasil
+// node render.mjs tampil-bubar-tegak gabung   -> sebagian saja
 // node render.mjs cek tampil-masuk-lebar 0 40                  -> gambar diam ke ./cek
-// Perlu ffmpeg. Suara video tampil diambil dari ./sfx.mp3 (atau variabel SFX); video situs tanpa suara.
+// Perlu ffmpeg. Suara diambil dari ./sfx.mp3 (atau variabel SFX).
 import {bundle} from '@remotion/bundler';
-import {renderFrames, renderMedia, renderStill, selectComposition} from '@remotion/renderer';
+import {renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const aset = path.resolve(process.env.ASET || '../aset');
+const aset = path.resolve(process.env.ASET || 'public');
 const sfx = path.resolve(process.env.SFX || 'sfx.mp3');
 const browserExecutable = process.env.CHROME || null;
 const ARG = process.argv.slice(2);
-const SEMUA = ['web-masuk-lebar', 'web-masuk-tegak', 'web-bubar-lebar', 'web-bubar-tegak',
-  'tampil-masuk-lebar', 'tampil-masuk-tegak', 'tampil-bubar-lebar', 'tampil-bubar-tegak', 'gabung'];
+const SEMUA = ['tampil-masuk-lebar', 'tampil-masuk-tegak', 'tampil-bubar-lebar', 'tampil-bubar-tegak', 'gabung'];
 const WARNA = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const ffmpeg = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], {stdio: ['ignore', 'inherit', 'inherit']});
 const ukuran = (f) => (fs.statSync(f).size / 1e6).toFixed(2) + ' MB';
@@ -23,27 +23,6 @@ const siap = async (id) => {
   serveUrl ??= await bundle({entryPoint: path.resolve('src/index.jsx'), publicDir: aset});
   return selectComposition({serveUrl, id, browserExecutable});
 };
-
-// Video situs: bingkai bening dijadikan satu video biasa, separuh kiri warna, separuh kanan masker bening.
-// aset/animasi.js menyatukannya lagi di browser, sehingga jalan juga di iPhone.
-async function web(id) {
-  const composition = await siap(id);
-  const bingkai = path.resolve('bagian', id);
-  fs.rmSync(bingkai, {recursive: true, force: true});
-  await renderFrames({composition, serveUrl, browserExecutable, outputDir: bingkai, imageFormat: 'png', concurrency: 2,
-    inputProps: {bening: true}, onStart: () => {}, onFrameUpdate: () => {}});
-  fs.mkdirSync(path.join(aset, 'video'), {recursive: true});
-  const tujuan = path.join(aset, 'video', `${id.replace('web-', '')}.mp4`);
-  const sementara = path.resolve('bagian', `_${id}.mp4`);
-  ffmpeg('-framerate', String(composition.fps), '-pattern_type', 'glob', '-i', path.join(bingkai, '*.png'), '-filter_complex',
-    '[0:v]format=gbrap,split[c][a];[c]premultiply=inplace=1,format=gbrp[p];[a]alphaextract,format=gbrp[m];' +
-    '[p][m]hstack,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-    '-c:v', 'libx264', '-b:v', '3200k', '-maxrate', '5000k', '-bufsize', '8000k', '-preset', 'slow', ...WARNA, '-movflags', '+faststart', '-an', sementara);
-  fs.copyFileSync(sementara, tujuan);
-  fs.rmSync(sementara);
-  fs.rmSync(bingkai, {recursive: true});
-  console.log('selesai', id, ukuran(tujuan));
-}
 
 async function tampil(id) {
   const composition = await siap(id);
@@ -81,7 +60,6 @@ if (ARG[0] === 'cek') {
 } else {
   for (const id of ARG.length ? ARG : SEMUA) {
     if (id === 'gabung') gabung();
-    else if (id.startsWith('web-')) await web(id);
     else await tampil(id);
   }
 }

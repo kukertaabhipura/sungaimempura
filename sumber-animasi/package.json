@@ -4,7 +4,7 @@
   "private": true,
   "description": "Sumber animasi logo Kukerta Abhipura 2027 (Remotion)",
   "scripts": {
-    "pratinjau": "remotion studio src/index.jsx --public-dir=../aset",
+    "pratinjau": "remotion studio src/index.jsx --public-dir=public",
     "render": "node render.mjs",
     "video": "node render.mjs"
   },

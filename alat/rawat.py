@@ -9,6 +9,9 @@ atau hasilnya janggal, data lama dipertahankan.
 """
 import datetime, difflib, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 
+sys.dont_write_bytecode = True
+import luring  # mode tanpa internet dan pemulihan berkas (alat/luring.py)
+
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.environ.get("GITHUB_REPOSITORY", "kukertaabhipura/sungaimempura")
 SITUS = os.environ.get("SITUS", "https://kukertaabhipura.github.io/sungaimempura/")
@@ -21,10 +24,9 @@ WAJIB = ["index.html", "fasilitas.json", "lahan.json", "jalan.json", "batas.json
          "otomatis.json", "citra.jpg", "citra_detail.jpg", "aset/leaflet.js", "aset/leaflet.css",
          "aset/animasi.js", "aset/logo.png", "aset/favicon.png", "aset/ikon.png", "aset/instagram.svg",
          "aset/poppins-400.woff2", "aset/poppins-500.woff2", "aset/poppins-600.woff2", "aset/poppins-700.woff2"]
-KEPING = ["sayap1", "sayap2", "sayap3", "jambul", "badan", "ekor1", "ekor2", "cincin", "busur", "bintang",
-          "kilau1", "kilau2"] + ["huruf%d" % n for n in range(1, 9)]      # keping animasi logo
+KEPING = ["sayap1", "sayap2", "sayap3", "jambul", "badan", "ekor1", "ekor2"]      # keping animasi logo
 WAJIB += ["aset/logo/%s.webp" % n for n in KEPING]
-WAJIB += ["aset/video/%s.mp4" % n for n in ("masuk-lebar", "masuk-tegak", "bubar-lebar", "bubar-tegak")]
+WAJIB += ["aset/dasar.webp", "aset/lantai.png", "aset/tebal.png", "sw.js"]
 MAKS_BARU = 15      # lebih dari ini dalam sekali jalan dianggap janggal
 MAKS_TOTAL = 60
 JUDUL_LAPORAN = "Situs perlu diperiksa"
@@ -158,7 +160,7 @@ def perbarui_data():
             abaikan = {b.strip().lower() for b in f if b.strip() and not b.startswith("#")}
         baru = saring(ambil_osm(poligon), poligon, utama, abaikan)
     except Exception as e:
-        catatan.append("Data OpenStreetMap tidak diperbarui minggu ini (%s). Data lama dipakai." % str(e)[:200])
+        catatan.append("Data OpenStreetMap tidak diperbarui kali ini (%s). Data lama dipakai." % str(e)[:200])
         return lama, catatan, False
     tambah = {x["n"] for x in baru} - {x["n"] for x in lama}
     if len(tambah) > MAKS_BARU:
@@ -203,8 +205,12 @@ def periksa_berkas():
 
 
 def perbarui():
+    dipulihkan, gagal = luring.pulihkan()
     titik, catatan, perlu_dilihat = perbarui_data()
-    masalah = periksa_berkas()
+    if dipulihkan:
+        catatan.append("Berkas rusak atau hilang sudah dipulihkan: " + ", ".join(dipulihkan))
+    luring.buat()
+    masalah = periksa_berkas() + ["Tidak bisa dipulihkan otomatis: " + n for n in gagal]
     if perlu_dilihat:
         masalah, catatan = masalah + catatan, []
     tulis("status.json", {

@@ -1,0 +1,2 @@
+# Berkas yang sengaja dihapus, satu nama per baris (contoh: p_bolu.jpg).
+# Tanpa baris di sini, perawatan otomatis menganggapnya hilang dan mengembalikannya.
