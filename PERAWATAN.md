@@ -6,6 +6,7 @@ Alamat situs: https://kukertaabhipura.github.io/sungaimempura/ (alamat ini terta
 
 - Mengambil tempat bernama yang baru muncul di OpenStreetMap di dalam batas kelurahan. Hasilnya masuk `otomatis.json`, ikonnya bergaris putus, dan diberi tanda "belum diverifikasi".
 - Memeriksa semua berkas dan link publik.
+- Membuka situs dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai.
 - Meminta GitHub menerbitkan ulang situs.
 - Mencatat tanggal pemeriksaan (terlihat di tab "Kami").
 - Kalau ada masalah, membuat laporan "Situs perlu diperiksa" di tab Issues. Laporan tertutup sendiri setelah beres.
@@ -32,6 +33,10 @@ Jangan mengganti nama organisasi atau repositori, menghapusnya, atau menjadikann
 - **Jadwal berhenti:** tab Actions, pilih "Perawatan otomatis", tekan "Enable workflow", lalu "Run workflow".
 - **Titik otomatis keliru:** tulis namanya di `alat/abaikan.txt`, satu nama per baris.
 - **GitHub Pages tidak bisa dipakai lagi:** salin seluruh isi repositori ke layanan situs statis mana pun. Situs tidak butuh server, database, atau kunci API. QR pada peta cetak harus diganti.
+
+## Animasi logo
+
+Keping logo ada di `aset/logo/`, gerakannya di `aset/animasi.js`. Saat dibuka, burung masuk dari pojok kiri atas lalu membentuk logo. Tombol **Tutup** membubarkannya. Browser tidak mengizinkan animasi saat tab ditutup lewat tombol silang browser.
 
 ## Bahan pihak lain
 

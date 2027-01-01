@@ -7,7 +7,7 @@
 Aturan aman: fasilitas.json (data buatan tim) tidak pernah diubah. Kalau sumber data gagal
 atau hasilnya janggal, data lama dipertahankan.
 """
-import datetime, difflib, json, math, os, re, sys, time, urllib.parse, urllib.request
+import datetime, difflib, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 
 AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.environ.get("GITHUB_REPOSITORY", "kukertaabhipura/sungaimempura")
@@ -19,8 +19,11 @@ if os.environ.get("OVERPASS_URL"):          # dipakai untuk uji coba
     SERVER = [os.environ["OVERPASS_URL"]]
 WAJIB = ["index.html", "fasilitas.json", "lahan.json", "jalan.json", "batas.json", "sungai.json",
          "otomatis.json", "citra.jpg", "citra_detail.jpg", "aset/leaflet.js", "aset/leaflet.css",
-         "aset/logo.png", "aset/favicon.png", "aset/ikon.png", "aset/instagram.svg",
+         "aset/animasi.js", "aset/logo.png", "aset/favicon.png", "aset/ikon.png", "aset/instagram.svg",
          "aset/poppins-400.woff2", "aset/poppins-500.woff2", "aset/poppins-600.woff2", "aset/poppins-700.woff2"]
+KEPING = ["sayap1", "sayap2", "sayap3", "jambul", "badan", "ekor1", "ekor2", "cincin", "busur", "bintang",
+          "kilau1", "kilau2"] + ["huruf%d" % n for n in range(1, 9)]      # keping animasi logo
+WAJIB += ["aset/logo/%s.webp" % n for n in KEPING]
 MAKS_BARU = 15      # lebih dari ini dalam sekali jalan dianggap janggal
 MAKS_TOTAL = 60
 JUDUL_LAPORAN = "Situs perlu diperiksa"
@@ -247,6 +250,32 @@ def periksa_publik():
     return masalah
 
 
+def uji_browser():
+    """Buka situs publik dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai.
+    Ini yang menangkap kerusakan akibat perubahan browser di tahun-tahun mendatang."""
+    chrome = os.environ.get("CHROME") or next(filter(None, map(shutil.which, (
+        "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"))), None)
+    if not chrome:
+        print("Chrome tidak tersedia; uji browser dilewati.")
+        return []
+    hasil = ""
+    for coba in range(3):
+        try:
+            hasil = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
+                                    "--virtual-time-budget=30000", "--dump-dom", SITUS],
+                                   capture_output=True, text=True, timeout=150).stdout
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print("Uji browser belum berhasil:", e)
+        peta = re.search(r'data-peta="(\d+)"', hasil)
+        intro = 'data-intro="selesai"' in hasil
+        if peta and int(peta.group(1)) >= 10 and intro:
+            print("Uji browser lolos: %s penanda di peta, animasi selesai." % peta.group(1))
+            return []
+        time.sleep(30)
+    return ["Uji browser gagal: penanda di peta %s, animasi pembuka %s." % (
+        peta.group(1) if peta else "tidak muncul", "selesai" if intro else "tidak selesai")]
+
+
 def terbit():
     try:
         github("POST", "pages/builds")
@@ -255,7 +284,7 @@ def terbit():
     except Exception as e:
         print("Permintaan penerbitan tidak diterima:", e)
     status = baca("status.json", {}) or {}
-    masalah = status.get("masalah", []) + periksa_publik()
+    masalah = status.get("masalah", []) + periksa_publik() + uji_browser()
     terbuka = [i for i in github("GET", "issues?state=open&per_page=50") if i["title"] == JUDUL_LAPORAN]
     if masalah:
         isi = "Pemeriksaan otomatis menemukan:\n\n" + "\n".join("- " + m for m in masalah) + \
