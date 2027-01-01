@@ -36,7 +36,20 @@ Jangan mengganti nama organisasi atau repositori, menghapusnya, atau menjadikann
 
 ## Animasi logo
 
-Keping logo ada di `aset/logo/`, gerakannya di `aset/animasi.js`. Saat dibuka, burung masuk dari pojok kiri atas lalu membentuk logo. Tombol **Tutup** membubarkannya. Browser tidak mengizinkan animasi saat tab ditutup lewat tombol silang browser.
+Pembuka dan penutup situs memakai video di `aset/video/` (versi `lebar` untuk laptop, `tegak` untuk HP), diatur oleh `aset/animasi.js`.
+
+- Animasinya tanpa suara dan menumpang di atas peta yang digelapkan. Tiap video berisi dua bagian (warna di kiri, masker bening di kanan) yang disatukan browser.
+- Tombol **Tutup** bertanya dulu. Penutup diputar hanya bila dijawab **Ya, tutup**. Tombol silang milik browser tidak bisa diberi animasi.
+- Di perangkat yang meminta gerak dikurangi, animasi dilewati.
+
+Mengubah animasinya: sunting `sumber-animasi/src/Animasi.jsx`, lalu jalankan di folder `sumber-animasi`:
+
+```
+npm install
+npm run video
+```
+
+Perintah itu memerlukan Node.js, ffmpeg, dan berkas suara `sfx.mp3` di folder yang sama (hanya dipakai video untuk ditampilkan).
 
 ## Bahan pihak lain
 

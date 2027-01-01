@@ -1,0 +1,21 @@
+{
+  "name": "animasi-logo-abhipura",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sumber animasi logo Kukerta Abhipura 2027 (Remotion)",
+  "scripts": {
+    "pratinjau": "remotion studio src/index.jsx --public-dir=../aset",
+    "render": "node render.mjs",
+    "video": "node render.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.553",
+    "@remotion/cli": "4.0.553",
+    "@remotion/fonts": "4.0.553",
+    "@remotion/motion-blur": "4.0.553",
+    "@remotion/renderer": "4.0.553",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.553"
+  }
+}

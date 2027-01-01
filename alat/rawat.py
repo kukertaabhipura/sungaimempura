@@ -24,6 +24,7 @@ WAJIB = ["index.html", "fasilitas.json", "lahan.json", "jalan.json", "batas.json
 KEPING = ["sayap1", "sayap2", "sayap3", "jambul", "badan", "ekor1", "ekor2", "cincin", "busur", "bintang",
           "kilau1", "kilau2"] + ["huruf%d" % n for n in range(1, 9)]      # keping animasi logo
 WAJIB += ["aset/logo/%s.webp" % n for n in KEPING]
+WAJIB += ["aset/video/%s.mp4" % n for n in ("masuk-lebar", "masuk-tegak", "bubar-lebar", "bubar-tegak")]
 MAKS_BARU = 15      # lebih dari ini dalam sekali jalan dianggap janggal
 MAKS_TOTAL = 60
 JUDUL_LAPORAN = "Situs perlu diperiksa"

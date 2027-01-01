@@ -120,27 +120,33 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .tutup:hover{background:#2f6a1a}
 .tutup svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 
-/* animasi pembuka dan penutup (gerakannya di aset/animasi.js) */
-#intro{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden;text-align:center;animation:amankan 0s linear 10s forwards}
+/* pembuka dan penutup: animasi bening di atas peta yang digelapkan, diatur oleh aset/animasi.js */
+#intro{position:fixed;inset:0;z-index:5000;overflow:hidden;text-align:center;transition:opacity .6s ease;animation:amankan 0s linear 10s forwards}
 #intro[hidden]{display:none}
+#intro::before,#intro::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 43%,rgba(10,24,6,.76),rgba(10,24,6,.54))}
+#intro::after{background:rgba(10,24,6,.78);opacity:0;transition:opacity 3s ease}
+#intro.tutupan::after{opacity:1}
+#intro.pergi{opacity:0}
 @keyframes amankan{to{visibility:hidden}}
-.tirai{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,#fff 0,#fff 26%,#f3f8da 62%,#dfe9a8 100%)}
-.panggung{position:relative;flex:none;width:440px;height:440px;width:min(78vw,56vh,440px);height:min(78vw,56vh,440px)}
-.lapis{position:absolute;inset:0;top:0;left:0;width:100%;height:100%}
-.sayap{transform-origin:52% 54%}
-.panggung img{position:absolute;display:block}
-.panggung img.utuh{left:0;top:0;width:100%;height:100%;opacity:0}
-.teks{position:relative;padding:0 16px;color:#1f4715}
-.teks b{display:block;font-size:22px;font-weight:700;line-height:1.3}
-.teks span{display:block;font-size:14px;font-weight:600;color:#d4581a}
-.lewati{position:absolute;right:16px;bottom:16px;min-height:40px;padding:0 18px;border:1.5px solid #1f471555;border-radius:22px;background:#ffffffb0;color:#1f4715;font-size:13px;font-weight:600;cursor:pointer}
+.panggung{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none}
+.film{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none}
+.lewati{position:absolute;z-index:2;right:16px;bottom:16px;min-height:40px;padding:0 18px;border:1.5px solid #1f471555;border-radius:22px;background:#ffffffd0;color:#1f4715;font-size:13px;font-weight:600;cursor:pointer}
 .lewati[hidden]{display:none}
-.pamit{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:#1f4715}
+.pamit{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:#fff}
 .pamit[hidden]{display:none}
-.pamit h2{font-size:30px;color:#1f4715;margin:0 0 8px}
-.pamit p{margin:0 0 4px;font-size:15px;color:#17300f}
-.pamit small{color:#55684b;font-size:13px}
-.pamit button{margin-top:18px;min-height:46px;padding:0 24px;border:0;border-radius:24px;background:#1f4715;color:#fff;font-weight:600;cursor:pointer}
+.pamit img{width:130px;height:130px;filter:drop-shadow(0 10px 24px #000a);margin-bottom:14px}
+.pamit h2{font-size:30px;color:#fff;margin:0 0 8px}
+.pamit p{margin:0 0 4px;font-size:15px}
+.pamit small{color:#d5e4c8;font-size:13px}
+.pamit button{margin-top:18px;min-height:48px;padding:0 28px;border:0;border-radius:26px;background:#fff;color:#1f4715;font-weight:600;cursor:pointer}
+#tanya{width:min(320px,calc(100vw - 40px));padding:22px 20px 20px;border:0;border-radius:20px;text-align:center;color:#17300f;background:#fff;box-shadow:0 18px 60px #12280c55}
+#tanya::backdrop{background:#12280c80}
+#tanya img{width:76px;height:76px}
+#tanya h2{margin:8px 0 4px;font-size:18px;color:#1f4715}
+#tanya p{margin:0;font-size:13.5px}
+#tanya div{display:flex;gap:10px;margin-top:18px}
+#tanya button{flex:1;min-height:46px;border:2px solid #1f4715;border-radius:24px;background:#fff;color:#1f4715;font-weight:600;cursor:pointer}
+#tanya button.ya{background:#1f4715;color:#fff}
 
 @media(max-width:760px){
 body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,52fr) minmax(0,48fr)}
@@ -166,12 +172,12 @@ h1{font-size:14.5px}
 </head>
 <body>
 <div id="intro">
-<div class="tirai"></div>
-<div class="panggung" aria-hidden="true"></div>
-<div class="teks"><b>Kukerta Abhipura 2027</b><span>Bersama Mengabdi, Bersama Menginspirasi</span></div>
+<canvas class="panggung" aria-hidden="true"></canvas>
+<video class="film" muted playsinline preload="auto" disableremoteplayback aria-hidden="true" tabindex="-1"></video>
 <button class="lewati" type="button">Lewati</button>
-<div class="pamit" hidden role="status"><h2>Sampai jumpa</h2><p>Terima kasih sudah mengunjungi peta Sungai Mempura.</p><small>Tab ini sudah boleh ditutup.</small><button class="lagi" type="button">Buka lagi</button></div>
+<div class="pamit" hidden role="status"><img src="aset/logo.png" alt="" width="130" height="130"><h2>Sampai jumpa</h2><p>Terima kasih sudah mengunjungi peta Sungai Mempura.</p><small>Tab ini sudah boleh ditutup.</small><button class="lagi" type="button">Buka lagi</button></div>
 </div>
+<dialog id="tanya" aria-labelledby="tanya-judul"><img src="aset/logo.png" alt="" width="76" height="76"><h2 id="tanya-judul">Tutup peta?</h2><p>Yakin ingin menutup peta Sungai Mempura?</p><div><button class="batal" type="button" autofocus>Batal</button><button class="ya" type="button">Ya, tutup</button></div></dialog>
 <noscript><style>#intro{display:none}</style></noscript>
 <header>
 <svg class="siluet" viewBox="0 0 300 80" aria-hidden="true"><path d="M0 80V66h18V40l4-10 4 10v26h14V54h10c0-13 9-19 18-24 1-3 1-6 1-9 0 3 0 6 1 9 9 5 18 11 18 24h10v12h12V24l5-14 5 14v42h10V52h14c0-18 13-27 27-34 1-4 2-9 2-14 0 5 1 10 2 14 14 7 27 16 27 34h14v14h10V24l5-14 5 14v42h12V54h10c0-13 9-19 18-24 1-3 1-6 1-9 0 3 0 6 1 9 9 5 18 11 18 24h10v26z"/></svg>
