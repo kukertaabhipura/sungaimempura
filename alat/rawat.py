@@ -1,39 +1,34 @@
 #!/usr/bin/env python3
-"""Perawatan otomatis WebGIS Sungai Mempura. Hanya memakai pustaka bawaan Python.
+"""Perawatan otomatis situs. Hanya memakai pustaka bawaan Python. Pengaturan ada di alat/situs.json.
 
-  python3 alat/rawat.py perbarui   ambil data baru dari OpenStreetMap, periksa berkas, tulis status.json
-  python3 alat/rawat.py terbit     minta GitHub menerbitkan situs, periksa link publik, buat/tutup laporan masalah
+  python3 alat/rawat.py perbarui   bersihkan sisipan, pulihkan berkas rusak, perbarui data, tulis status.json
+  python3 alat/rawat.py terbit     terbitkan, cocokkan situs publik dengan isi repositori, buat laporan masalah
 
-Aturan aman: fasilitas.json (data buatan tim) tidak pernah diubah. Kalau sumber data gagal
-atau hasilnya janggal, data lama dipertahankan.
+Aturan aman: isi buatan tim tidak pernah diubah kecuali rusak atau disisipi. Kalau sumber luar gagal
+atau hasilnya janggal, keadaan lama dipertahankan.
 """
-import datetime, difflib, json, math, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
+import datetime, hashlib, json, os, re, shutil, socket, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 sys.dont_write_bytecode = True
-import luring  # mode tanpa internet dan pemulihan berkas (alat/luring.py)
+import luring                                # mode tanpa internet dan pemulihan berkas
+import penjaga                               # penolak sisipan dan malware
+try:
+    import data_osm                          # titik fasilitas dari OpenStreetMap, hanya untuk situs peta
+except ImportError:
+    data_osm = None
 
-AKAR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = os.environ.get("GITHUB_REPOSITORY", "kukertaabhipura/sungaimempura")
-SITUS = os.environ.get("SITUS", "https://kukertaabhipura.github.io/sungaimempura/")
-SERVER = ["https://overpass-api.de/api/interpreter",
-          "https://overpass.kumi.systems/api/interpreter",
-          "https://overpass.private.coffee/api/interpreter"]
-if os.environ.get("OVERPASS_URL"):          # dipakai untuk uji coba
-    SERVER = [os.environ["OVERPASS_URL"]]
-WAJIB = ["index.html", "fasilitas.json", "lahan.json", "jalan.json", "batas.json", "sungai.json",
-         "otomatis.json", "citra.jpg", "citra_detail.jpg", "aset/leaflet.js", "aset/leaflet.css",
-         "aset/animasi.js", "aset/logo.png", "aset/favicon.png", "aset/ikon.png", "aset/instagram.svg",
-         "aset/poppins-400.woff2", "aset/poppins-500.woff2", "aset/poppins-600.woff2", "aset/poppins-700.woff2"]
-KEPING = ["sayap1", "sayap2", "sayap3", "jambul", "badan", "ekor1", "ekor2"]      # keping animasi logo
-WAJIB += ["aset/logo/%s.webp" % n for n in KEPING]
-WAJIB += ["aset/dasar.webp", "aset/lantai.png", "aset/tebal.png", "sw.js"]
-MAKS_BARU = 15      # lebih dari ini dalam sekali jalan dianggap janggal
-MAKS_TOTAL = 60
-JUDUL_LAPORAN = "Situs perlu diperiksa"
+AKAR, jalur, ATUR = luring.AKAR, luring.jalur, luring.ATUR
+REPO = os.environ.get("GITHUB_REPOSITORY", ATUR["repo"])
+SITUS = os.environ.get("SITUS", ATUR["situs"])
+AGEN = {"User-Agent": "rawat-situs (+%s)" % SITUS}
+LAPOR_MASALAH = "Situs perlu diperiksa"
+LAPOR_SUSUP = "Ada perubahan asing yang dibersihkan"
+LAPOR_SETUJU = "Skrip situs diubah dan disetujui"
+LAPOR_BARU = "Ada tambahan baru yang perlu dipastikan"
 
 
-def jalur(nama):
-    return os.path.join(AKAR, nama)
+def git(*perintah):
+    return subprocess.run(["git", "-C", AKAR, *perintah], capture_output=True, text=True).stdout.strip()
 
 
 def baca(nama, cadangan=None):
@@ -45,184 +40,113 @@ def baca(nama, cadangan=None):
 
 
 def tulis(nama, isi):
-    sementara = jalur(nama) + ".tmp"
-    with open(sementara, "w", encoding="utf-8") as f:
-        json.dump(isi, f, ensure_ascii=False, indent=1)
-        f.write("\n")
-    os.replace(sementara, jalur(nama))
+    luring.tulis(nama, json.dumps(isi, ensure_ascii=False, indent=1) + "\n")
 
 
-# ---------------------------------------------------------------- data OpenStreetMap
-def di_dalam(lat, lon, poligon):
-    """Apakah titik ada di dalam batas kelurahan (aturan ganjil-genap)."""
-    for bagian in poligon:
-        dalam = False
-        for cincin in bagian:
-            for (a1, o1), (a2, o2) in zip(cincin, cincin[1:] + cincin[:1]):
-                if (a1 > lat) != (a2 > lat) and lon < (o2 - o1) * (lat - a1) / (a2 - a1) + o1:
-                    dalam = not dalam
-        if dalam:
-            return True
-    return False
-
-
-def meter(a, b):
-    return math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * math.cos(math.radians(a[0])))
-
-
-def rapikan(nama):
-    nama = " ".join(str(nama).split())
-    if not 3 <= len(nama) <= 60 or re.search(r"https?:|www\.|@|<|>|\d{6,}", nama, re.I):
-        return None
-    return nama
-
-
-def kunci(nama):
-    kata = re.sub(r"[^a-z0-9 ]", " ", nama.lower()).split()
-    return " ".join(k for k in kata if k not in ("kantor", "kabupaten", "kab", "siak"))
-
-
-def kategori(t):
-    a, w, h = t.get("amenity"), t.get("tourism"), t.get("historic")
-    if a == "place_of_worship":
-        return "Masjid" if t.get("religion") == "muslim" else None
-    if a in ("school", "kindergarten", "college", "university", "library"):
-        return "Pendidikan"
-    if a in ("townhall", "police", "courthouse", "fire_station") or t.get("office") == "government":
-        return "Pemerintahan"
-    if a in ("clinic", "hospital", "doctors", "pharmacy", "bank", "post_office", "fuel", "bus_station", "ferry_terminal"):
-        return "Layanan umum"
-    if h == "tomb":
-        return "Makam bersejarah"
-    if h or w in ("attraction", "museum", "viewpoint") or t.get("leisure") in ("park", "stadium", "sports_centre"):
-        return "Wisata dan rekreasi"
-    if t.get("shop") or t.get("craft") or w in ("hotel", "guest_house", "hostel") or a in ("restaurant", "cafe", "fast_food", "marketplace", "food_court"):
-        return "Niaga"
-    return None
-
-
-def ambil_osm(poligon):
-    titik = [p for bagian in poligon for cincin in bagian for p in cincin]
-    kotak = "%f,%f,%f,%f" % (min(p[0] for p in titik), min(p[1] for p in titik),
-                             max(p[0] for p in titik), max(p[1] for p in titik))
-    isi = "".join('nwr["name"]["%s"](%s);' % (k, kotak)
-                  for k in ("amenity", "tourism", "shop", "office", "historic", "craft", "leisure"))
-    tanya = urllib.parse.urlencode({"data": "[out:json][timeout:90];(%s);out center tags;" % isi}).encode()
-    gagal = []
-    for alamat in SERVER:
-        try:
-            minta = urllib.request.Request(alamat, data=None if alamat.startswith("file:") else tanya,
-                                           headers={"User-Agent": "webgis-sungaimempura (+%s)" % SITUS})
-            with urllib.request.urlopen(minta, timeout=120) as r:
-                hasil = json.load(r)
-            if hasil.get("remark"):
-                raise ValueError("jawaban tidak lengkap")
-            if len(hasil["elements"]) < 10:
-                raise ValueError("hanya %d data, janggal" % len(hasil["elements"]))
-            return hasil["elements"]
-        except Exception as e:  # server mana pun boleh gagal; coba berikutnya
-            gagal.append("%s: %s" % (urllib.parse.urlparse(alamat).netloc or "berkas", e))
-    raise RuntimeError("; ".join(gagal))
-
-
-def saring(elemen, poligon, utama, abaikan):
-    hasil = []
-    for e in elemen:
-        t = e.get("tags") or {}
-        pusat = e.get("center") or e
-        nama, jenis = rapikan(t.get("name", "")), kategori(t)
-        lat, lon = pusat.get("lat"), pusat.get("lon")
-        if not nama or not jenis or lat is None or lon is None or nama.lower() in abaikan:
-            continue
-        if not di_dalam(lat, lon, poligon):
-            continue
-        sama = False
-        for f in utama + hasil:
-            jarak = meter((lat, lon), (f["lat"], f["lon"]))
-            a, b = kunci(nama), kunci(f["n"])
-            mirip = difflib.SequenceMatcher(None, a, b).ratio()
-            if a == b or (jarak < 40 and f["k"] == jenis) or (jarak < 400 and (mirip > 0.72 or (a and b and (a in b or b in a)))):
-                sama = True
-                break
-        if not sama:
-            hasil.append({"n": nama, "k": jenis, "lat": round(lat, 6), "lon": round(lon, 6)})
-    return sorted(hasil, key=lambda x: (x["n"].lower(), x["lat"]))[:MAKS_TOTAL]
-
-
-def perbarui_data():
-    catatan = []
-    lama = baca("otomatis.json", [])
-    utama = baca("fasilitas.json", [])
-    batas = baca("batas.json", [])
+# ---------------------------------------------------------------- persetujuan skrip
+def persetujuan():
+    """Skrip boleh berubah hanya bila pesan perubahannya memuat [setujui]. Hasil: (disetujui, dibersihkan)."""
+    basis = git("log", "-1", "--format=%H", "--author=github-actions")
+    if not basis:
+        return [], []
     try:
-        poligon = next(b for b in batas if b.get("utama"))["poly"]
-        with open(jalur("alat/abaikan.txt"), encoding="utf-8") as f:
-            abaikan = {b.strip().lower() for b in f if b.strip() and not b.startswith("#")}
-        baru = saring(ambil_osm(poligon), poligon, utama, abaikan)
-    except Exception as e:
-        catatan.append("Data OpenStreetMap tidak diperbarui kali ini (%s). Data lama dipakai." % str(e)[:200])
-        return lama, catatan, False
-    tambah = {x["n"] for x in baru} - {x["n"] for x in lama}
-    if len(tambah) > MAKS_BARU:
-        catatan.append("%d titik baru muncul sekaligus di OpenStreetMap. Ditahan sampai diperiksa pengelola." % len(tambah))
-        return lama, catatan, True
-    if baru != lama:
-        tulis("otomatis.json", baru)
-    return baru, catatan, False
+        lama = json.loads(git("show", basis + ":" + penjaga.SAH))
+    except ValueError:                       # perawatan sebelumnya belum mengenal daftar ini
+        return [], []
+    dibersihkan = []
+    if "[setujui]" in git("log", "--format=%B", basis + "..HEAD"):
+        penjaga.setujui()
+    elif penjaga.baca_sah() != lama:
+        luring.tulis(penjaga.SAH, json.dumps(lama, indent=0, sort_keys=True) + "\n")
+        dibersihkan.append("%s dikembalikan (diubah tanpa persetujuan)" % penjaga.SAH)
+    kini = penjaga.baca_sah()
+    return sorted(n for n in set(kini) | set(lama) if kini.get(n) != lama.get(n)), dibersihkan
 
 
-# ---------------------------------------------------------------- pemeriksaan berkas
+# ---------------------------------------------------------------- tautan keluar
+def induk(host):
+    return ".".join(host.split(".")[-2:])
+
+
+def periksa_tautan(lama):
+    """Domain yang mati bisa dibeli orang dan diisi judi atau malware. Yang begitu dimatikan dari halaman."""
+    catat, mati, catatan = {}, [], []
+    for host, cara in ATUR.get("tautan_dicek", {}).items():
+        gagal, sebab = lama.get(host, {}).get("gagal", 0), ""
+        try:
+            with urllib.request.urlopen(urllib.request.Request(cara["alamat"], headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+                tujuan, teks = urllib.parse.urlparse(r.geturl()).hostname or "", r.read(3_000_000).decode("utf-8", "replace")
+            spam = penjaga.SPAM.search(penjaga.polos(re.sub(r"<(script|style)\b.*?</\1>|<[^>]+>", " ", teks, flags=re.S | re.I)))
+            if induk(tujuan) != induk(host):
+                gagal, sebab = 2, "dialihkan ke " + tujuan
+            elif spam and cara["harus_ada"].lower() not in teks.lower():
+                gagal, sebab = 2, "isinya berubah menjadi " + spam[0]
+            else:
+                gagal = 0
+        except urllib.error.HTTPError:
+            pass                             # server masih hidup, hanya menolak robot
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            if isinstance(getattr(e, "reason", e), socket.gaierror) and jaringan_hidup():
+                gagal, sebab = gagal + 1, "nama domain tidak ditemukan"
+        catat[host] = {"gagal": gagal}
+        if gagal >= 2:
+            mati.append(host)
+            catatan.append("Tautan ke %s dimatikan dari halaman (%s)." % (host, sebab or "domain mati"))
+    return catat, mati, catatan
+
+
+def jaringan_hidup():
+    try:
+        return bool(socket.gethostbyname("github.com"))
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- perbarui
 def periksa_berkas():
     masalah = []
-    for nama in WAJIB:
-        if not os.path.isfile(jalur(nama)) or os.path.getsize(jalur(nama)) == 0:
+    for nama in ("index.html", "404.html", "sw.js", "berkas.json", "aset/animasi.js", luring.SATU):
+        if nama and (not os.path.isfile(jalur(nama)) or not os.path.getsize(jalur(nama))):
             masalah.append("Berkas hilang atau kosong: " + nama)
-    for nama in ("fasilitas.json", "lahan.json", "jalan.json", "batas.json", "sungai.json", "otomatis.json"):
-        if os.path.isfile(jalur(nama)) and baca(nama) is None:
-            masalah.append("Berkas data rusak: " + nama)
-    utama = baca("fasilitas.json", []) or []
-    if len(utama) < 10:
-        masalah.append("Daftar fasilitas tinggal %d titik." % len(utama))
-    for f in utama:
-        try:
-            if not (0.6 < f["lat"] < 0.95 and 101.9 < f["lon"] < 102.2):
-                masalah.append("Koordinat di luar Mempura: " + f["n"])
-            if f.get("f") and not os.path.isfile(jalur(f["f"])):
-                masalah.append("Foto hilang: " + f["f"])
-        except (KeyError, TypeError):
-            masalah.append("Ada titik fasilitas yang isiannya tidak lengkap.")
-    try:
-        with open(jalur("index.html"), encoding="utf-8") as h:
-            html = h.read()
-        for luar in re.findall(r'<(?:script[^>]+src|link[^>]+rel="stylesheet"[^>]+href)="(https?:[^"]+)"', html):
-            masalah.append("Halaman kembali bergantung pada server luar: " + luar)
-        for lokal in re.findall(r'(?:src|href)="((?:aset/|p_)[^"$]+)"', html):
-            if not os.path.isfile(jalur(lokal)):
-                masalah.append("Berkas yang dipanggil halaman tidak ada: " + lokal)
-    except OSError:
-        pass
+    html = luring.baca_biner("index.html").decode("utf-8", "replace")
+    for lokal in set(re.findall(r'(?:src|href)="((?!https?:|#|mailto:|data:|\./|/)[^"?#$]+)"', html)):
+        if not os.path.isfile(jalur(lokal)):
+            masalah.append("Berkas yang dipanggil halaman tidak ada: " + lokal)
     return masalah
 
 
 def perbarui():
-    dipulihkan, gagal = luring.pulihkan()
-    titik, catatan, perlu_dilihat = perbarui_data()
+    lama = baca("status.json", {}) or {}
+    disetujui, dibersihkan = persetujuan()
+    d, masalah, catatan = penjaga.jaga()
+    dibersihkan += d
+    dipulihkan, gagal = luring.pulihkan(penjaga.bersih)
     if dipulihkan:
         catatan.append("Berkas rusak atau hilang sudah dipulihkan: " + ", ".join(dipulihkan))
+    masalah += ["Tidak bisa dipulihkan otomatis: " + n for n in gagal]
+    status = {}
+    if data_osm:
+        titik, c, perlu_dilihat = data_osm.perbarui_data()
+        (masalah if perlu_dilihat else catatan).extend(c)
+        masalah += data_osm.periksa()
+        status["titik_otomatis"] = len(titik)
+    tautan, mati, c = periksa_tautan(lama.get("tautan", {}))
+    catatan += c
+    buatan, daftar = {n: luring.baca_biner(n) for n in ("sw.js", luring.SATU) if n}, luring.baca_biner("berkas.json")
     luring.buat()
-    masalah = periksa_berkas() + ["Tidak bisa dipulihkan otomatis: " + n for n in gagal]
-    if perlu_dilihat:
-        masalah, catatan = masalah + catatan, []
-    tulis("status.json", {
-        "diperiksa": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "baik": not masalah,
-        "titik_otomatis": len(titik),
-        "catatan": catatan,
-        "masalah": masalah,
-    })
-    for baris in catatan + masalah:
-        print("-", baris)
-    print("Titik tambahan otomatis:", len(titik))
+    if luring.baca_biner("berkas.json") == daftar:      # sumbernya tidak berubah, jadi hasilnya pun harus sama
+        dibersihkan += ["%s ditulis ulang (isinya diubah)" % n for n, isi in buatan.items() if luring.baca_biner(n) != isi]
+    masalah += periksa_berkas()
+    status = {"diperiksa": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "baik": not masalah, **status, "catatan": catatan, "masalah": masalah, "dibersihkan": dibersihkan, "disetujui": disetujui,
+              "baru": [c for c in catatan if "Pastikan memang ditambahkan tim" in c and c not in lama.get("catatan", [])]}
+    if tautan:
+        status.update(tautan=tautan, tautan_mati=mati)
+    tulis("status.json", status)
+    for judul in ("catatan", "masalah", "dibersihkan", "disetujui"):
+        for baris in status[judul]:
+            print("- %s: %s" % (judul, baris))
+    print("Selesai. Versi " + re.search(r'VERSI="([^"]+)"', luring.baca_biner("sw.js").decode()).group(1))
 
 
 # ---------------------------------------------------------------- GitHub
@@ -230,81 +154,107 @@ def github(cara, alamat, isi=None):
     minta = urllib.request.Request(
         "https://api.github.com/repos/%s/%s" % (REPO, alamat), method=cara,
         data=None if isi is None else json.dumps(isi).encode(),
-        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                 "Accept": "application/vnd.github+json", "User-Agent": "rawat-webgis"})
+        headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json", **AGEN})
     with urllib.request.urlopen(minta, timeout=60) as r:
         teks = r.read()
         return json.loads(teks) if teks else None
 
 
+def ambil_publik(nama):
+    alamat = SITUS + urllib.parse.quote(nama) + "?v=%d" % time.time()     # lewati simpanan sementara server
+    with urllib.request.urlopen(urllib.request.Request(alamat, headers=AGEN), timeout=60) as r:
+        return r.read()
+
+
 def periksa_publik():
-    masalah = []
-    for nama in WAJIB:
-        for coba in range(4):
-            try:
-                alamat = SITUS + ("" if nama == "index.html" else nama)
-                with urllib.request.urlopen(urllib.request.Request(alamat, headers={"User-Agent": "rawat-webgis"}), timeout=60) as r:
-                    if not r.read(64):
-                        raise ValueError("kosong")
+    """Situs publik harus sama persis dengan isi repositori."""
+    for coba in range(int(os.environ.get("TUNGGU", 30))):
+        try:
+            if ambil_publik("berkas.json") == luring.baca_biner("berkas.json"):
                 break
-            except Exception as e:
-                if coba == 3:
-                    masalah.append("Link publik gagal dibuka: %s (%s)" % (nama, e))
-                else:
-                    time.sleep(30)
-        if len(masalah) >= 3:
-            break
+        except (OSError, ValueError) as e:
+            print("Menunggu situs terbit:", e)
+        time.sleep(20)
+    else:
+        return ["Situs publik belum memuat versi terbaru setelah ditunggu 10 menit."]
+    masalah = []
+    for nama, harus in [("", luring.sidik("index.html")), ("sw.js", luring.sidik("sw.js")), *baca("berkas.json", {}).items()]:
+        for coba in range(3):
+            try:
+                if hashlib.sha256(ambil_publik(nama)).hexdigest() == harus:
+                    break
+                keluhan = "isinya berbeda dari repositori"
+            except (OSError, ValueError) as e:
+                keluhan = str(e)
+            time.sleep(10)
+        else:
+            masalah.append("Berkas publik %s: %s" % (nama or "halaman utama", keluhan))
+            if len(masalah) >= 5:
+                break
     return masalah
 
 
 def uji_browser():
-    """Buka situs publik dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai.
+    """Buka situs publik dengan Chrome sungguhan: isi halaman harus tampil dan animasi pembuka harus selesai.
     Ini yang menangkap kerusakan akibat perubahan browser di tahun-tahun mendatang."""
     chrome = os.environ.get("CHROME") or next(filter(None, map(shutil.which, (
         "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"))), None)
     if not chrome:
         print("Chrome tidak tersedia; uji browser dilewati.")
         return []
-    hasil = ""
+    isi = intro = False
     for coba in range(3):
+        hasil = ""
         try:
             hasil = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
                                     "--virtual-time-budget=30000", "--dump-dom", SITUS],
                                    capture_output=True, text=True, timeout=150).stdout
         except (OSError, subprocess.TimeoutExpired) as e:
             print("Uji browser belum berhasil:", e)
-        peta = re.search(r'data-peta="(\d+)"', hasil)
-        intro = 'data-intro="selesai"' in hasil
-        if peta and int(peta.group(1)) >= 10 and intro:
-            print("Uji browser lolos: %s penanda di peta, animasi selesai." % peta.group(1))
+        isi, intro = bool(re.search(ATUR["tanda_siap"], hasil)), 'data-intro="selesai"' in hasil
+        if isi and intro:
+            print("Uji browser lolos.")
             return []
-        time.sleep(30)
-    return ["Uji browser gagal: penanda di peta %s, animasi pembuka %s." % (
-        peta.group(1) if peta else "tidak muncul", "selesai" if intro else "tidak selesai")]
+        time.sleep(float(os.environ.get("JEDA", 30)))
+    return ["Uji browser gagal: isi halaman %s, animasi pembuka %s." % ("tampil" if isi else "tidak tampil", "selesai" if intro else "tidak selesai")]
+
+
+def lapor(judul, isi, terbuka):
+    ada = next((i for i in terbuka if i["title"] == judul), None)
+    if ada:
+        github("POST", "issues/%d/comments" % ada["number"], {"body": isi})
+    else:
+        github("POST", "issues", {"title": judul, "body": isi})
+    print("%s\n%s" % (judul, isi))
 
 
 def terbit():
     try:
         github("POST", "pages/builds")
         print("Penerbitan diminta.")
-        time.sleep(90)
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print("Permintaan penerbitan tidak diterima:", e)
     status = baca("status.json", {}) or {}
     masalah = status.get("masalah", []) + periksa_publik() + uji_browser()
-    terbuka = [i for i in github("GET", "issues?state=open&per_page=50") if i["title"] == JUDUL_LAPORAN]
+    terbuka = github("GET", "issues?state=open&per_page=100") or []
+    daftar = lambda a: "\n".join("- " + x for x in a)
+    if status.get("dibersihkan"):
+        lapor(LAPOR_SUSUP, "Penjaga menemukan perubahan yang bukan bagian dari versi sah, lalu membersihkannya:\n\n%s\n\n"
+              "Kalau ini bukan perubahan dari tim: ganti kata sandi GitHub, nyalakan verifikasi dua langkah, dan periksa siapa saja yang punya akses.\n"
+              "Kalau memang dari tim: ulangi perubahannya dengan tulisan [setujui] di pesan perubahan. Caranya ada di PERAWATAN.md." % daftar(status["dibersihkan"]), terbuka)
+    if status.get("disetujui"):
+        lapor(LAPOR_SETUJU, "Berkas berikut kini tercatat sebagai versi sah:\n\n%s\n\nKalau bukan tim yang menyetujuinya, ganti kata sandi GitHub sekarang dan kembalikan perubahannya." % daftar(status["disetujui"]), terbuka)
+    if status.get("baru"):
+        lapor(LAPOR_BARU, "Ditemukan di perubahan terakhir, dan dibiarkan tampil:\n\n%s\n\nKalau memang dari tim, laporan ini boleh ditutup. Kalau bukan, hapus dan ganti kata sandi GitHub." % daftar(status["baru"]), terbuka)
     if masalah:
-        isi = "Pemeriksaan otomatis menemukan:\n\n" + "\n".join("- " + m for m in masalah) + \
-              "\n\nCara menangani ada di PERAWATAN.md."
-        if terbuka:
-            github("PATCH", "issues/%d" % terbuka[0]["number"], {"body": isi})
-        else:
-            github("POST", "issues", {"title": JUDUL_LAPORAN, "body": isi})
-        print("\n".join(masalah))
+        lapor(LAPOR_MASALAH, "Pemeriksaan otomatis menemukan:\n\n%s\n\nCara menangani ada di PERAWATAN.md." % daftar(masalah), terbuka)
         sys.exit(1)
     for i in terbuka:
-        github("PATCH", "issues/%d" % i["number"], {"state": "closed"})
+        if i["title"] == LAPOR_MASALAH and i.get("user", {}).get("type") == "Bot":
+            github("PATCH", "issues/%d" % i["number"], {"state": "closed"})
     print("Situs publik sehat.")
+    if status.get("dibersihkan"):
+        sys.exit(1)                          # supaya pemilik juga mendapat surel dari GitHub
 
 
 if __name__ == "__main__":

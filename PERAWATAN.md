@@ -5,7 +5,8 @@ Alamat situs: https://kukertaabhipura.github.io/sungaimempura/ (alamat ini terta
 ## Yang berjalan sendiri, tiap tanggal 1 dan 15
 
 - Mengambil tempat bernama yang baru muncul di OpenStreetMap di dalam batas kelurahan. Hasilnya masuk `otomatis.json`, ikonnya bergaris putus, dan diberi tanda "belum diverifikasi".
-- Memeriksa semua berkas dan link publik.
+- Mencari dan membersihkan sisipan atau malware (lihat bagian Keamanan).
+- Mencocokkan situs publik dengan isi repositori.
 - Mengembalikan berkas yang hilang, kosong, atau rusak dari riwayat repositori.
 - Memperbarui simpanan offline (`sw.js`, `berkas.json`).
 - Membuka situs dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai.
@@ -13,7 +14,29 @@ Alamat situs: https://kukertaabhipura.github.io/sungaimempura/ (alamat ini terta
 - Mencatat tanggal pemeriksaan (terlihat di tab "Kami").
 - Kalau ada masalah, membuat laporan "Situs perlu diperiksa" di tab Issues. Laporan tertutup sendiri setelah beres.
 
-Pengaman: `fasilitas.json` tidak pernah diubah otomatis. Kalau OpenStreetMap gagal dibuka atau hasilnya janggal, data lama dipakai. Lebih dari 15 titik baru sekaligus akan ditahan.
+Pengaman: `fasilitas.json` tidak pernah diubah otomatis, kecuali rusak atau disisipi kode. Kalau OpenStreetMap gagal dibuka atau hasilnya janggal, data lama dipakai. Lebih dari 15 titik baru sekaligus akan ditahan.
+
+## Keamanan
+
+Situs ini tidak punya server sendiri, halaman masuk, formulir, atau database, jadi tidak ada yang bisa dibobol di sisi itu. Sisanya dijaga berlapis:
+
+- **Di browser pengunjung.** Aturan `Content-Security-Policy` di `index.html` hanya mengizinkan skrip dari situs ini. Skrip sisipan, iframe, formulir, gambar pelacak, dan kiriman data ke server lain ditolak walaupun sempat masuk ke halaman.
+- **Di simpanan offline.** Tiap berkas dicocokkan dengan sidik SHA-256 sebelum disimpan, dan halaman serta skrip dicocokkan lagi tiap kali dipakai.
+- **Di repositori.** `alat/penjaga.py` jalan tiap ada perubahan dan tiap tanggal 1 dan 15. Skrip yang berbeda dari daftar sah (`alat/sah.json`) dikembalikan, halaman atau data yang disisipi dikembalikan ke versi bersih terakhir, berkas berbahaya dihapus. Pemilik mendapat laporan di tab Issues.
+- **Di situs publik.** Isi yang tayang dicocokkan dengan repositori, berkas demi berkas.
+
+Yang tidak bisa dijaga dari sini adalah akun GitHub. Siapa pun yang memegang akun pemilik bisa mengubah semuanya. Karena itu:
+
+1. Pakai kata sandi GitHub yang tidak dipakai di tempat lain dan jangan pernah dikirim lewat obrolan.
+2. Nyalakan verifikasi dua langkah (GitHub: Settings, Password and authentication) dan simpan kode cadangannya.
+3. Jangan memasang aplikasi atau "action" pihak lain ke organisasi ini tanpa perlu.
+4. Kalau ada laporan "Ada perubahan asing yang dibersihkan" dan bukan tim yang mengubah, ganti kata sandi hari itu juga.
+
+### Mengubah isi dan skrip
+
+- **Teks, foto, dan data** boleh langsung diubah di GitHub. Tautan ke alamat baru, halaman baru, dan PDF dibiarkan tampil, tetapi dilaporkan sekali supaya tim tahu.
+- **Skrip (`.js`), gaya (`.css`), dan alat (`.py`)** dianggap asing kalau berubah. Kalau memang sengaja, tulis `[setujui]` di pesan perubahannya (kotak "Commit message"). Perubahan tanpa tulisan itu dikembalikan, dan versi yang dikembalikan tetap ada di riwayat.
+- Jangan menulis `<script>` langsung di `index.html`. Browser akan menolaknya.
 
 ## Yang TIDAK otomatis
 

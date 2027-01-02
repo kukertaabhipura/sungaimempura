@@ -1,1 +1,6 @@
-{"nama": "peta"}
+{
+ "nama": "peta",
+ "repo": "kukertaabhipura/sungaimempura",
+ "situs": "https://kukertaabhipura.github.io/sungaimempura/",
+ "tanda_siap": "data-peta=\"[1-9]\\d+\""
+}

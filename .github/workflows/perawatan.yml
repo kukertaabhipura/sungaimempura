@@ -1,5 +1,5 @@
-# Perawatan otomatis WebGIS Sungai Mempura. Penjelasan ada di PERAWATAN.md.
-# Sengaja tidak memakai "action" pihak mana pun agar tidak usang bertahun-tahun kemudian.
+# Perawatan otomatis situs. Penjelasan ada di PERAWATAN.md.
+# Sengaja tidak memakai "action" pihak mana pun: tidak bisa disusupi lewat pihak ketiga dan tidak usang bertahun-tahun kemudian.
 name: Perawatan otomatis
 
 on:
@@ -20,13 +20,13 @@ concurrency:
 jobs:
   rawat:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Ambil isi repositori
         run: git clone --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" situs
-      - name: Perbarui data dan periksa berkas
+      - name: Bersihkan, pulihkan, dan perbarui
         working-directory: situs
         run: python3 alat/rawat.py perbarui
       - name: Simpan perubahan
@@ -39,6 +39,6 @@ jobs:
           git commit -m "Perawatan otomatis $(date -u +%F)"
           git pull --rebase
           git push
-      - name: Terbitkan dan periksa link publik
+      - name: Terbitkan dan periksa situs publik
         working-directory: situs
         run: python3 alat/rawat.py terbit
