@@ -9,7 +9,7 @@ Alamat situs: https://kukertaabhipura.github.io/sungaimempura/ (alamat ini terta
 - Mencocokkan situs publik dengan isi repositori.
 - Mengembalikan berkas yang hilang, kosong, atau rusak dari riwayat repositori.
 - Memperbarui simpanan offline (`sw.js`, `berkas.json`).
-- Membuka situs dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai.
+- Membuka situs dengan Chrome sungguhan: peta harus tampil dan animasi pembuka harus selesai, dengan internet maupun dengan jaringan diputus.
 - Meminta GitHub menerbitkan ulang situs.
 - Mencatat tanggal pemeriksaan (terlihat di tab "Kami").
 - Kalau ada masalah, membuat laporan "Situs perlu diperiksa" di tab Issues. Laporan tertutup sendiri setelah beres.

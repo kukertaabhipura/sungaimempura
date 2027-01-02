@@ -7,7 +7,7 @@
 Aturan aman: isi buatan tim tidak pernah diubah kecuali rusak atau disisipi. Kalau sumber luar gagal
 atau hasilnya janggal, keadaan lama dipertahankan.
 """
-import datetime, hashlib, json, os, re, shutil, socket, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 sys.dont_write_bytecode = True
 import luring                                # mode tanpa internet dan pemulihan berkas
@@ -194,29 +194,64 @@ def periksa_publik():
     return masalah
 
 
+def cari_chrome():
+    return os.environ.get("CHROME") or next(filter(None, map(shutil.which, (
+        "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"))), None)
+
+
+def buka(chrome, *opsi):
+    """Isi halaman setelah 30 detik waktu browser. Hasil: (isi tampil, animasi pembuka selesai)."""
+    hasil = ""
+    try:
+        hasil = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", *opsi,
+                                "--virtual-time-budget=30000", "--dump-dom", SITUS],
+                               capture_output=True, text=True, timeout=150).stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print("Uji browser belum berhasil:", e)
+    return bool(re.search(ATUR["tanda_siap"], hasil)), 'data-intro="selesai"' in hasil
+
+
 def uji_browser():
     """Buka situs publik dengan Chrome sungguhan: isi halaman harus tampil dan animasi pembuka harus selesai.
     Ini yang menangkap kerusakan akibat perubahan browser di tahun-tahun mendatang."""
-    chrome = os.environ.get("CHROME") or next(filter(None, map(shutil.which, (
-        "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"))), None)
+    chrome = cari_chrome()
     if not chrome:
         print("Chrome tidak tersedia; uji browser dilewati.")
         return []
-    isi = intro = False
     for coba in range(3):
-        hasil = ""
-        try:
-            hasil = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
-                                    "--virtual-time-budget=30000", "--dump-dom", SITUS],
-                                   capture_output=True, text=True, timeout=150).stdout
-        except (OSError, subprocess.TimeoutExpired) as e:
-            print("Uji browser belum berhasil:", e)
-        isi, intro = bool(re.search(ATUR["tanda_siap"], hasil)), 'data-intro="selesai"' in hasil
+        isi, intro = buka(chrome)
         if isi and intro:
             print("Uji browser lolos.")
             return []
         time.sleep(float(os.environ.get("JEDA", 30)))
     return ["Uji browser gagal: isi halaman %s, animasi pembuka %s." % ("tampil" if isi else "tidak tampil", "selesai" if intro else "tidak selesai")]
+
+
+def uji_luring():
+    """Buka sekali dengan internet, tutup, putuskan jaringan, lalu buka lagi: isi dan animasi harus tetap tampil."""
+    chrome = cari_chrome()
+    if not chrome:
+        return []
+    for coba in range(3):
+        profil = tempfile.mkdtemp()
+        try:
+            p = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--user-data-dir=" + profil,
+                                  "--remote-debugging-port=0", SITUS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(45)                       # seluruh situs disimpan di latar belakang
+            p.terminate()
+            p.wait(30)
+            for nama in ("Cache", "Code Cache"):  # cache biasa dihapus, supaya yang diuji benar-benar simpanan offline
+                shutil.rmtree(os.path.join(profil, "Default", nama), ignore_errors=True)
+                shutil.rmtree(os.path.join(profil, nama), ignore_errors=True)
+            isi, intro = buka(chrome, "--user-data-dir=" + profil, "--host-resolver-rules=MAP * ~NOTFOUND")
+            if isi and intro:
+                print("Uji tanpa internet lolos.")
+                return []
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print("Uji tanpa internet belum berhasil:", e)
+        finally:
+            shutil.rmtree(profil, ignore_errors=True)
+    return ["Situs tidak bisa dibuka tanpa internet setelah kunjungan pertama."]
 
 
 def lapor(judul, isi, terbuka):
@@ -235,7 +270,7 @@ def terbit():
     except (OSError, ValueError) as e:
         print("Permintaan penerbitan tidak diterima:", e)
     status = baca("status.json", {}) or {}
-    masalah = status.get("masalah", []) + periksa_publik() + uji_browser()
+    masalah = status.get("masalah", []) + periksa_publik() + uji_browser() + uji_luring()
     terbuka = github("GET", "issues?state=open&per_page=100") or []
     daftar = lambda a: "\n".join("- " + x for x in a)
     if status.get("dibersihkan"):
